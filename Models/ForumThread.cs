@@ -29,6 +29,9 @@ public class ForumReply
     public int Id { get; set; }
     public string Author { get; set; } = "";
 
+    /// The signed-in user's id, used to tell which replies are yours.
+    public string UserId { get; set; } = "";
+
     /// "Member" or "Helper".
     public string Role { get; set; } = "Member";
 
@@ -49,6 +52,9 @@ public class ForumThread
     public string Title { get; set; } = "";
     public string Body { get; set; } = "";
     public string Author { get; set; } = "";
+
+    /// The signed-in user's id, used to tell which threads are yours.
+    public string UserId { get; set; } = "";
     public string[] Tags { get; set; } = Array.Empty<string>();
     public DateTime Posted { get; set; }
 
