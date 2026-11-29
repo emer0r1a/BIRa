@@ -1,0 +1,11 @@
+<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold @Status.BadgeClass()">
+    @if (Status != ThreadStatus.Open)
+    {
+        <span aria-hidden="true">✓</span>
+    }
+    @Status.Label()
+</span>
+
+@code {
+    [Parameter, EditorRequired] public ThreadStatus Status { get; set; }
+}
