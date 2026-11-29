@@ -4,6 +4,8 @@
 @inject WorkspaceState Workspace
 @inject CommunityState Forum
 @inject AuthState Session
+@inject AdminState Admin
+@inject NotificationState Notifs
 
 <PageTitle>Community | BIRa</PageTitle>
 
@@ -113,7 +115,7 @@ else
             <ul class="mt-6 space-y-4">
                 @foreach (var thread in Visible)
                 {
-                    <li><ThreadCard Item="thread" IsYours="thread.UserId == Session.UserId" HasVoted="Forum.HasVoted(thread.Id)" OnOpen="Open" OnVote="Vote" /></li>
+                    <li><ThreadCard Item="thread" IsYours="thread.UserId == Session.UserId" HasVoted="Forum.HasVoted(thread.Id)" OnOpen="Open" OnVote="Vote" OnReport="OpenCardReport" /></li>
                 }
             </ul>
         }
@@ -144,7 +146,46 @@ else
 }
 
 <ThreadComposer Open="composerOpen" Context="@ContextText" OnClose="() => composerOpen = false" OnPost="PostAsync" />
-<ThreadDrawer Item="OpenThread" CurrentUserId="@Session.UserId" OnClose="Close" OnReply="ReplyAsync" OnAccept="AcceptAsync" />
+<ThreadDrawer Item="OpenThread"
+              CurrentUserId="@Session.UserId"
+              IsAdmin="Session.IsAdmin"
+              OnClose="Close"
+              OnReply="ReplyAsync"
+              OnAccept="AcceptAsync"
+              OnEditThread="EditThreadAsync"
+              OnEditReply="EditReplyAsync"
+              OnReport="ReportAsync"
+              OnVerifyReply="VerifyReplyAsync"
+              OnHideThread="HideThreadAsync"
+              OnDeleteThread="DeleteThreadAsync"
+              OnHideReply="HideReplyAsync"
+              OnDeleteReply="DeleteReplyAsync" />
+
+@if (reportingThread is not null)
+{
+    <div class="fixed inset-0 z-[70] grid place-items-center bg-[#001F3E]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+        <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <h2 id="report-modal-title" class="text-xl font-extrabold">Report post</h2>
+            <p class="mt-1 text-sm text-[#5B6B7F]">Reporting “@reportingThread.Title”</p>
+            <div class="mt-4 space-y-3">
+                <label class="block text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Reason</label>
+                <select class="w-full rounded-2xl border border-[#E2E8F0] px-4 py-2.5 text-sm font-semibold" @bind="cardReportReason">
+                    <option value="Spam">Spam or promotion</option>
+                    <option value="Misinformation">Misinformation or bad tax advice</option>
+                    <option value="Harassment">Harassment or rude behaviour</option>
+                    <option value="Personal info">Contains TIN / personal IDs</option>
+                    <option value="Other">Other</option>
+                </select>
+                <label class="block text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Details (optional)</label>
+                <textarea rows="3" placeholder="Tell moderators what's wrong..." class="w-full rounded-2xl border border-[#E2E8F0] px-4 py-2.5 text-sm" @bind="cardReportNote"></textarea>
+            </div>
+            <div class="mt-5 flex gap-2">
+                <button type="button" class="flex-1 rounded-full bg-[#ED3F27] px-5 py-2.5 text-sm font-bold text-white" @onclick="SubmitCardReportAsync">Submit report</button>
+                <button type="button" class="rounded-full border border-[#E2E8F0] px-5 py-2.5 text-sm font-bold" @onclick="() => reportingThread = null">Cancel</button>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
     /// <summary>Open the forum on one scenario: /community?tag=Late%20filing</summary>
@@ -155,6 +196,10 @@ else
     [Parameter]
     [SupplyParameterFromQuery(Name = "ask")] public bool AskParam { get; set; }
 
+    /// <summary>Open one thread directly: /community?thread=123</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "thread")] public int? ThreadParam { get; set; }
+
     private string search = "";
     private ThreadStatus? status;
     private string? tag;
@@ -163,6 +208,10 @@ else
     private int? openId;
     private string? notice;
     private string? appliedTag;
+    private int? appliedThread;
+    private ForumThread? reportingThread;
+    private string cardReportReason = "Spam";
+    private string cardReportNote = "";
 
     private static readonly (string Label, ThreadStatus? Value)[] Statuses =
     {
@@ -188,6 +237,7 @@ else
         get
         {
             var list = Forum.Threads
+                .Where(t => Session.IsAdmin || !t.IsHidden)
                 .Where(t => status is null || t.Status == status)
                 .Where(t => tag is null || t.Tags.Contains(tag))
                 .Where(Matches);
@@ -201,7 +251,8 @@ else
         }
     }
 
-    private int CountStatus(ThreadStatus? value) => Forum.Threads.Count(t => value is null || t.Status == value);
+    private int CountStatus(ThreadStatus? value) =>
+        Forum.Threads.Count(t => (Session.IsAdmin || !t.IsHidden) && (value is null || t.Status == value));
 
     private bool Matches(ForumThread t)
     {
@@ -219,9 +270,10 @@ else
         Forum.Changed += OnChanged;
 
         await Forum.LoadAsync();
+        await ApplyThreadParamAsync();
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (TagParam != appliedTag)
         {
@@ -230,11 +282,30 @@ else
         }
 
         if (AskParam) composerOpen = true;
+
+        await ApplyThreadParamAsync();
+    }
+
+    private async Task ApplyThreadParamAsync()
+    {
+        if (ThreadParam is { } tid && tid != appliedThread && Forum.IsLoaded)
+        {
+            appliedThread = tid;
+            var thread = Forum.Find(tid);
+            if (thread is not null) await Open(thread);
+        }
     }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 
-    private void Open(ForumThread thread) => openId = thread.Id;
+    private async Task Open(ForumThread thread)
+    {
+        openId = thread.Id;
+        if (thread.UserId == Session.UserId)
+        {
+            await Notifs.MarkThreadRepliesReadAsync(thread.Id);
+        }
+    }
 
     private void Close() => openId = null;
 
@@ -267,6 +338,56 @@ else
     {
         if (openId is { } id) await Forum.ToggleAcceptedAsync(id, reply.Id);
     }
+
+    private async Task EditThreadAsync((string Title, string Body) edit)
+    {
+        if (openId is { } id) await Forum.UpdateThreadAsync(id, edit.Title, edit.Body);
+    }
+
+    private async Task EditReplyAsync((ForumReply Reply, string Body) edit)
+    {
+        if (openId is { } id) await Forum.UpdateReplyAsync(id, edit.Reply.Id, edit.Body);
+    }
+
+    private void OpenCardReport(ForumThread thread)
+    {
+        reportingThread = thread;
+        cardReportReason = "Spam";
+        cardReportNote = "";
+    }
+
+    private async Task SubmitCardReportAsync()
+    {
+        if (reportingThread is null) return;
+        var ok = await Forum.ReportAsync("thread", reportingThread.Id, cardReportReason, cardReportNote);
+        reportingThread = null;
+        if (ok) notice = "Report sent. Moderators will review this post.";
+    }
+
+    private async Task ReportAsync((string TargetType, int TargetId, string Reason, string? Note) report)
+    {
+        var ok = await Forum.ReportAsync(report.TargetType, report.TargetId, report.Reason, report.Note);
+        if (ok) notice = "Report sent. Moderators will review it.";
+    }
+
+    private Task VerifyReplyAsync((ForumReply Reply, bool Verify) args) =>
+        Admin.VerifyReplyAsync(args.Reply.Id, args.Verify);
+
+    private Task HideThreadAsync((ForumThread Thread, bool Hide) args) =>
+        Admin.HideThreadAsync(args.Thread.Id, args.Hide);
+
+    private async Task DeleteThreadAsync(ForumThread thread)
+    {
+        await Admin.DeleteThreadAsync(thread.Id);
+        openId = null;
+        notice = "Thread deleted.";
+    }
+
+    private Task HideReplyAsync((ForumReply Reply, bool Hide) args) =>
+        Admin.HideReplyAsync(args.Reply.Id, args.Hide);
+
+    private Task DeleteReplyAsync(ForumReply reply) =>
+        Admin.DeleteReplyAsync(reply.Id);
 
     public void Dispose()
     {

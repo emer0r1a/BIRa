@@ -1,31 +1,106 @@
 @if (Item is not null)
 {
+    var visibleReplies = IsAdmin
+        ? Item.Replies
+        : Item.Replies.Where(r => !r.IsHidden).ToList();
+
     <div class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="thread-drawer-title">
         <button type="button" class="absolute inset-0 bg-[#001F3E]/50" aria-label="Close" @onclick="OnClose"></button>
 
         <aside class="absolute right-0 top-0 flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-white p-6 shadow-2xl sm:p-8">
             <div class="flex items-center justify-between gap-3">
-                <ThreadStatusBadge Status="Item.Status" />
+                <div class="flex items-center gap-2">
+                    <ThreadStatusBadge Status="Item.Status" />
+                    @if (Item.IsHidden)
+                    {
+                        <span class="rounded-full bg-[#ED3F27]/15 px-2.5 py-1 text-xs font-bold text-[#B42A16]">Hidden</span>
+                    }
+                </div>
                 <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] text-lg transition hover:bg-[#EEF3F9]" aria-label="Close" @onclick="OnClose">✕</button>
             </div>
 
-            <h2 id="thread-drawer-title" class="mt-5 text-3xl font-extrabold leading-tight tracking-tighter">@Item.Title</h2>
-
-            <p class="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#5B6B7F]">
-                <Avatar Name="@Item.Author" Class="h-7 w-7 text-[10px] bg-[#DCEBFA] text-[#0A4F99]" />
-                <span><span class="font-bold text-[#001F3E]">@(IsYours ? "You" : Item.Author)</span> · @ForumCatalog.TimeAgo(Item.Posted, DateTime.Now)</span>
-                @foreach (var tag in Item.Tags)
-                {
-                    <span class="rounded-full border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold">@tag</span>
-                }
-            </p>
-
-            @if (!string.IsNullOrEmpty(Item.Context))
+            @if (editingThread)
             {
-                <p class="mt-3 w-fit rounded-full bg-[#EEF3F9] px-3 py-1.5 text-xs font-bold">Their setup: @Item.Context</p>
+                <div class="mt-5 space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#F6F9FC] p-4">
+                    <label for="edit-thread-title" class="block text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Edit title</label>
+                    <input id="edit-thread-title" type="text" class="@AuthField.InputClass" @bind="editThreadTitle" />
+                    <label for="edit-thread-body" class="block text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Edit question</label>
+                    <textarea id="edit-thread-body" rows="4" class="@AuthField.InputClass min-h-[7rem] resize-y" @bind="editThreadBody"></textarea>
+                    <div class="flex gap-2">
+                        <button type="button" class="rounded-full bg-[#0F69C5] px-4 py-2 text-xs font-bold text-white disabled:opacity-50" disabled="@(string.IsNullOrWhiteSpace(editThreadTitle) || string.IsNullOrWhiteSpace(editThreadBody))" @onclick="SaveThreadEditAsync">Save</button>
+                        <button type="button" class="rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold" @onclick="() => editingThread = false">Cancel</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <h2 id="thread-drawer-title" class="mt-5 text-3xl font-extrabold leading-tight tracking-tighter">@Item.Title</h2>
+
+                <p class="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#5B6B7F]">
+                    <Avatar Name="@Item.Author" Class="h-7 w-7 text-[10px] bg-[#DCEBFA] text-[#0A4F99]" />
+                    <span>
+                        <span class="font-bold text-[#001F3E]">@(IsYours ? "You" : Item.Author)</span> · @ForumCatalog.TimeAgo(Item.Posted, DateTime.Now)
+                        @if (Item.IsEdited) { <span> · (edited)</span> }
+                    </span>
+                    @foreach (var tag in Item.Tags)
+                    {
+                        <span class="rounded-full border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold">@tag</span>
+                    }
+                </p>
+
+                @if (!string.IsNullOrEmpty(Item.Context))
+                {
+                    <p class="mt-3 w-fit rounded-full bg-[#EEF3F9] px-3 py-1.5 text-xs font-bold">Their setup: @Item.Context</p>
+                }
+
+                <p class="mt-5 whitespace-pre-line text-[15px] leading-relaxed">@Item.Body</p>
+
+                @* ── Thread action bar ── *@
+                <div class="mt-4 flex flex-wrap items-center gap-3 text-xs font-bold">
+                    @if (IsYours && OnEditThread.HasDelegate)
+                    {
+                        <button type="button" class="text-[#0F69C5] hover:underline" @onclick="StartThreadEdit">Edit question</button>
+                    }
+                    @if (!IsYours && OnReport.HasDelegate)
+                    {
+                        <button type="button" class="text-[#5B6B7F] hover:text-[#B42A16] hover:underline" @onclick='() => OpenReport("thread", Item.Id)'>Report</button>
+                    }
+                    @if (IsAdmin)
+                    {
+                        <button type="button" class="text-[#0A4F99] hover:underline" @onclick="() => OnHideThread.InvokeAsync((Item, !Item.IsHidden))">@(Item.IsHidden ? "Unhide thread" : "Hide thread")</button>
+                        @if (!confirmDeleteThread)
+                        {
+                            <button type="button" class="text-[#B42A16] hover:underline" @onclick="() => confirmDeleteThread = true">Delete thread</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="rounded-full bg-[#ED3F27] px-3 py-1 text-white" @onclick="() => OnDeleteThread.InvokeAsync(Item)">Confirm delete</button>
+                            <button type="button" class="text-[#5B6B7F] hover:underline" @onclick="() => confirmDeleteThread = false">Cancel</button>
+                        }
+                    }
+                </div>
             }
 
-            <p class="mt-5 whitespace-pre-line text-[15px] leading-relaxed">@Item.Body</p>
+            @if (reportTargetType == "thread" && reportTargetId == Item.Id)
+            {
+                <div class="mt-4 rounded-2xl border border-[#ED3F27]/30 bg-[#ED3F27]/5 p-4">
+                    <p class="text-xs font-extrabold text-[#B42A16]">Report this thread</p>
+                    <div class="mt-2 space-y-2">
+                        <select class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold" @bind="reportReason">
+                            <option value="Spam">Spam or promotion</option>
+                            <option value="Misinformation">Misinformation or bad tax advice</option>
+                            <option value="Harassment">Harassment or rude behaviour</option>
+                            <option value="Personal info">Contains TIN / personal IDs</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <input type="text" placeholder="Optional details..." class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs" @bind="reportNote" />
+                        <div class="flex gap-2">
+                            <button type="button" class="rounded-full bg-[#ED3F27] px-4 py-1.5 text-xs font-bold text-white" @onclick="SubmitReportAsync">Send report</button>
+                            <button type="button" class="rounded-full border border-[#E2E8F0] bg-white px-4 py-1.5 text-xs font-bold" @onclick="CloseReport">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            }
 
             @if (Links.Count > 0)
             {
@@ -37,18 +112,19 @@
                 </ul>
             }
 
-            <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">@Item.Replies.Count @(Item.Replies.Count == 1 ? "reply" : "replies")</h3>
+            <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">@visibleReplies.Count @(visibleReplies.Count == 1 ? "reply" : "replies")</h3>
 
-            @if (Item.Replies.Count == 0)
+            @if (visibleReplies.Count == 0)
             {
                 <p class="mt-3 rounded-2xl bg-[#F6F9FC] px-4 py-6 text-center text-sm text-[#5B6B7F]">No replies yet. Be the first to share what worked for you.</p>
             }
             else
             {
                 <ul class="mt-3 space-y-3">
-                    @foreach (var reply in Item.Replies.OrderByDescending(r => r.IsVerified).ThenByDescending(r => r.IsAccepted).ThenBy(r => r.Posted))
+                    @foreach (var reply in visibleReplies.OrderByDescending(r => r.IsVerified).ThenByDescending(r => r.IsAccepted).ThenBy(r => r.Posted))
                     {
-                        <li class="rounded-2xl border p-4 @(reply.IsVerified ? "border-[#001F3E] bg-[#F6F9FC]" : reply.IsAccepted ? "border-[#ADEE68] bg-[#F4FCE8]" : "border-[#E2E8F0] bg-white")">
+                        var replyBoxClass = (reply.IsHidden ? "opacity-60 " : "") + (reply.IsVerified ? "border-[#001F3E] bg-[#F6F9FC]" : reply.IsAccepted ? "border-[#ADEE68] bg-[#F4FCE8]" : "border-[#E2E8F0] bg-white");
+                        <li class="rounded-2xl border p-4 @replyBoxClass">
                             <div class="flex flex-wrap items-center gap-2 text-xs text-[#5B6B7F]">
                                 @if (reply.Role == "Helper")
                                 {
@@ -58,7 +134,11 @@
                                 {
                                     <span class="font-extrabold text-[#001F3E]">@(reply.UserId == CurrentUserId ? "You" : reply.Author)</span>
                                 }
-                                <span>· @ForumCatalog.TimeAgo(reply.Posted, DateTime.Now)</span>
+                                <span>· @ForumCatalog.TimeAgo(reply.Posted, DateTime.Now)@(reply.IsEdited ? " · (edited)" : "")</span>
+                                @if (reply.IsHidden)
+                                {
+                                    <span class="rounded-full bg-[#ED3F27]/15 px-2 py-0.5 font-bold text-[#B42A16]">Hidden</span>
+                                }
                                 @if (reply.IsVerified)
                                 {
                                     <span class="ml-auto rounded-full bg-[#001F3E] px-2.5 py-0.5 font-bold text-white">✓ Verified answer</span>
@@ -68,11 +148,62 @@
                                     <span class="ml-auto rounded-full bg-[#ADEE68] px-2.5 py-0.5 font-bold text-[#001F3E]">✓ Accepted answer</span>
                                 }
                             </div>
-                            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed">@reply.Body</p>
 
-                            @if (IsYours && !reply.IsVerified)
+                            @if (editingReplyId == reply.Id)
                             {
-                                <button type="button" class="mt-3 text-xs font-bold text-[#0F69C5] hover:underline" @onclick="() => OnAccept.InvokeAsync(reply)">@(reply.IsAccepted ? "Remove accepted mark" : "Mark as the answer")</button>
+                                <div class="mt-2 space-y-2">
+                                    <textarea rows="3" class="@AuthField.InputClass min-h-[5rem] resize-y" @bind="editReplyBody"></textarea>
+                                    <div class="flex gap-2">
+                                        <button type="button" class="rounded-full bg-[#0F69C5] px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" disabled="@(editReplyBody.Trim().Length < 5)" @onclick="() => SaveReplyEditAsync(reply)">Save</button>
+                                        <button type="button" class="rounded-full border border-[#E2E8F0] px-4 py-1.5 text-xs font-bold" @onclick="() => editingReplyId = null">Cancel</button>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="mt-2 whitespace-pre-line text-sm leading-relaxed">@reply.Body</p>
+                            }
+
+                            <div class="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold">
+                                @if (IsYours && !reply.IsVerified)
+                                {
+                                    <button type="button" class="text-[#0F69C5] hover:underline" @onclick="() => OnAccept.InvokeAsync(reply)">@(reply.IsAccepted ? "Remove accepted mark" : "Mark as the answer")</button>
+                                }
+                                @if (reply.UserId == CurrentUserId && OnEditReply.HasDelegate && editingReplyId != reply.Id)
+                                {
+                                    <button type="button" class="text-[#0F69C5] hover:underline" @onclick="() => StartReplyEdit(reply)">Edit</button>
+                                }
+                                @if (reply.UserId != CurrentUserId && OnReport.HasDelegate)
+                                {
+                                    <button type="button" class="text-[#5B6B7F] hover:text-[#B42A16] hover:underline" @onclick='() => OpenReport("reply", reply.Id)'>Report</button>
+                                }
+                                @if (IsAdmin)
+                                {
+                                    <button type="button" class="text-[#001F3E] hover:underline" @onclick="() => OnVerifyReply.InvokeAsync((reply, !reply.IsVerified))">@(reply.IsVerified ? "Remove verified" : "Mark verified")</button>
+                                    <button type="button" class="text-[#0A4F99] hover:underline" @onclick="() => OnHideReply.InvokeAsync((reply, !reply.IsHidden))">@(reply.IsHidden ? "Unhide" : "Hide")</button>
+                                    <button type="button" class="text-[#B42A16] hover:underline" @onclick="() => OnDeleteReply.InvokeAsync(reply)">Delete</button>
+                                }
+                            </div>
+
+                            @if (reportTargetType == "reply" && reportTargetId == reply.Id)
+                            {
+                                <div class="mt-3 rounded-xl border border-[#ED3F27]/30 bg-[#ED3F27]/5 p-3">
+                                    <p class="text-xs font-extrabold text-[#B42A16]">Report this reply</p>
+                                    <div class="mt-2 space-y-2">
+                                        <select class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold" @bind="reportReason">
+                                            <option value="Spam">Spam or promotion</option>
+                                            <option value="Misinformation">Misinformation or bad tax advice</option>
+                                            <option value="Harassment">Harassment or rude behaviour</option>
+                                            <option value="Personal info">Contains TIN / personal IDs</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                        <input type="text" placeholder="Optional details..." class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs" @bind="reportNote" />
+                                        <div class="flex gap-2">
+                                            <button type="button" class="rounded-full bg-[#ED3F27] px-3 py-1 text-xs font-bold text-white" @onclick="SubmitReportAsync">Send report</button>
+                                            <button type="button" class="rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-bold" @onclick="CloseReport">Cancel</button>
+                                        </div>
+                                    </div>
+                                </div>
                             }
                         </li>
                     }
@@ -97,12 +228,34 @@
 @code {
     [Parameter] public ForumThread? Item { get; set; }
     [Parameter] public string? CurrentUserId { get; set; }
+    [Parameter] public bool IsAdmin { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<string> OnReply { get; set; }
     [Parameter] public EventCallback<ForumReply> OnAccept { get; set; }
+    [Parameter] public EventCallback<(string Title, string Body)> OnEditThread { get; set; }
+    [Parameter] public EventCallback<(ForumReply Reply, string Body)> OnEditReply { get; set; }
+    [Parameter] public EventCallback<(string TargetType, int TargetId, string Reason, string? Note)> OnReport { get; set; }
+    [Parameter] public EventCallback<(ForumReply Reply, bool Verify)> OnVerifyReply { get; set; }
+    [Parameter] public EventCallback<(ForumThread Thread, bool Hide)> OnHideThread { get; set; }
+    [Parameter] public EventCallback<ForumThread> OnDeleteThread { get; set; }
+    [Parameter] public EventCallback<(ForumReply Reply, bool Hide)> OnHideReply { get; set; }
+    [Parameter] public EventCallback<ForumReply> OnDeleteReply { get; set; }
 
     private string replyText = "";
     private int? lastThreadId;
+
+    private bool editingThread;
+    private string editThreadTitle = "";
+    private string editThreadBody = "";
+    private bool confirmDeleteThread;
+
+    private int? editingReplyId;
+    private string editReplyBody = "";
+
+    private string? reportTargetType;
+    private int? reportTargetId;
+    private string reportReason = "Spam";
+    private string reportNote = "";
 
     private bool IsYours => Item is not null && Item.UserId == CurrentUserId;
 
@@ -112,11 +265,14 @@
 
     protected override void OnParametersSet()
     {
-        // A different thread means a fresh reply box.
         if (Item?.Id != lastThreadId)
         {
             lastThreadId = Item?.Id;
             replyText = "";
+            editingThread = false;
+            editingReplyId = null;
+            confirmDeleteThread = false;
+            CloseReport();
         }
     }
 
@@ -127,5 +283,53 @@
 
         await OnReply.InvokeAsync(text);
         replyText = "";
+    }
+
+    private void StartThreadEdit()
+    {
+        if (Item is null) return;
+        editThreadTitle = Item.Title;
+        editThreadBody = Item.Body;
+        editingThread = true;
+    }
+
+    private async Task SaveThreadEditAsync()
+    {
+        await OnEditThread.InvokeAsync((editThreadTitle.Trim(), editThreadBody.Trim()));
+        editingThread = false;
+    }
+
+    private void StartReplyEdit(ForumReply reply)
+    {
+        editingReplyId = reply.Id;
+        editReplyBody = reply.Body;
+    }
+
+    private async Task SaveReplyEditAsync(ForumReply reply)
+    {
+        await OnEditReply.InvokeAsync((reply, editReplyBody.Trim()));
+        editingReplyId = null;
+    }
+
+    private void OpenReport(string type, int id)
+    {
+        reportTargetType = type;
+        reportTargetId = id;
+        reportReason = "Spam";
+        reportNote = "";
+    }
+
+    private void CloseReport()
+    {
+        reportTargetType = null;
+        reportTargetId = null;
+        reportNote = "";
+    }
+
+    private async Task SubmitReportAsync()
+    {
+        if (reportTargetType is null || reportTargetId is null) return;
+        await OnReport.InvokeAsync((reportTargetType, reportTargetId.Value, reportReason, string.IsNullOrWhiteSpace(reportNote) ? null : reportNote.Trim()));
+        CloseReport();
     }
 }

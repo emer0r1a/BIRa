@@ -1,10 +1,14 @@
-<article class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 transition hover:border-[#0F69C5] sm:p-6">
+<article class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 transition hover:border-[#0F69C5] sm:p-6 @(Item.IsHidden ? "opacity-60" : "")">
     <button type="button" class="block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F69C5]" @onclick="() => OnOpen.InvokeAsync(Item)">
         <span class="flex flex-wrap items-center justify-between gap-2">
             <span class="flex flex-wrap gap-1.5">
                 @foreach (var tag in Item.Tags)
                 {
                     <span class="rounded-full border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold text-[#5B6B7F]">@tag</span>
+                }
+                @if (Item.IsHidden)
+                {
+                    <span class="rounded-full bg-[#ED3F27]/15 px-2.5 py-1 text-[11px] font-bold text-[#B42A16]">Hidden</span>
                 }
             </span>
             <ThreadStatusBadge Status="Item.Status" />
@@ -16,7 +20,10 @@
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p class="flex items-center gap-2 text-xs text-[#5B6B7F]">
             <Avatar Name="@Item.Author" Class="h-7 w-7 text-[10px] bg-[#DCEBFA] text-[#0A4F99]" />
-            <span><span class="font-bold text-[#001F3E]">@(IsYours ? "You" : Item.Author)</span> · @ForumCatalog.TimeAgo(Item.Posted, DateTime.Now)</span>
+            <span>
+                <span class="font-bold text-[#001F3E]">@(IsYours ? "You" : Item.Author)</span> · @ForumCatalog.TimeAgo(Item.Posted, DateTime.Now)
+                @if (Item.IsEdited) { <span> · (edited)</span> }
+            </span>
         </p>
 
         <div class="flex items-center gap-2 text-xs font-bold">
@@ -24,7 +31,11 @@
                     class="rounded-full border px-3 py-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(HasVoted ? "border-[#0F69C5] bg-[#DCEBFA] text-[#0A4F99]" : "border-[#E2E8F0] hover:bg-[#EEF3F9]")"
                     aria-pressed="@(HasVoted ? "true" : "false")" aria-label="Mark as helpful"
                     @onclick="() => OnVote.InvokeAsync(Item)">▲ @Item.Votes helpful</button>
-            <span class="rounded-full bg-[#F6F9FC] px-3 py-1.5 text-[#5B6B7F]">@Item.Replies.Count @(Item.Replies.Count == 1 ? "reply" : "replies")</span>
+            <span class="rounded-full bg-[#F6F9FC] px-3 py-1.5 text-[#5B6B7F]">@Item.Replies.Count(r => !r.IsHidden) @(Item.Replies.Count(r => !r.IsHidden) == 1 ? "reply" : "replies")</span>
+            @if (!IsYours && OnReport.HasDelegate)
+            {
+                <button type="button" class="rounded-full border border-[#E2E8F0] px-3 py-1.5 text-[#5B6B7F] transition hover:border-[#ED3F27]/50 hover:text-[#B42A16]" @onclick="() => OnReport.InvokeAsync(Item)">Report</button>
+            }
         </div>
     </div>
 
@@ -45,6 +56,7 @@
     [Parameter] public bool HasVoted { get; set; }
     [Parameter] public EventCallback<ForumThread> OnOpen { get; set; }
     [Parameter] public EventCallback<ForumThread> OnVote { get; set; }
+    [Parameter] public EventCallback<ForumThread> OnReport { get; set; }
 
     private List<(string Label, string Href)> Links => ForumCatalog.SuggestedLinks(Item.Tags).ToList();
 }

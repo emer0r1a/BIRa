@@ -115,6 +115,9 @@ public class CommunityState
         var userId = auth.UserId;
         if (userId is null) return null;
 
+        var rateLimitError = CheckRateLimit();
+        if (rateLimitError is not null) { Fail(rateLimitError); return null; }
+
         try
         {
             var inserted = await db.From<ThreadRow>().Insert(new ThreadRow
@@ -129,6 +132,7 @@ public class CommunityState
             var row = inserted.Models.FirstOrDefault() ?? throw new InvalidOperationException("No row returned.");
             var thread = ToThread(row, 0, new List<ForumReply>());
             threads.Insert(0, thread);
+            RecordPost();
             Changed?.Invoke();
             return thread;
         }
@@ -145,6 +149,9 @@ public class CommunityState
         var thread = Find(threadId);
         if (userId is null || thread is null || string.IsNullOrWhiteSpace(body)) return;
 
+        var rateLimitError = CheckRateLimit();
+        if (rateLimitError is not null) { Fail(rateLimitError); return; }
+
         try
         {
             var inserted = await db.From<ReplyRow>().Insert(new ReplyRow
@@ -156,6 +163,7 @@ public class CommunityState
 
             var row = inserted.Models.FirstOrDefault() ?? throw new InvalidOperationException("No row returned.");
             thread.Replies.Add(ToReply(row));
+            RecordPost();
             Changed?.Invoke();
         }
         catch (Exception)
@@ -222,6 +230,160 @@ public class CommunityState
         }
     }
 
+    // ---------------------------------------------------------------- rate limiting
+
+    private DateTime? _lastPostAt;
+    private static readonly TimeSpan PostCooldown = TimeSpan.FromSeconds(60);
+
+    /// Returns null if OK to post, or an error string if on cooldown.
+    public string? CheckRateLimit()
+    {
+        if (_lastPostAt is { } last && DateTime.Now - last < PostCooldown)
+        {
+            var wait = (int)(PostCooldown - (DateTime.Now - last)).TotalSeconds + 1;
+            return $"You're posting too quickly. Please wait {wait} seconds.";
+        }
+        return null;
+    }
+
+    private void RecordPost() => _lastPostAt = DateTime.Now;
+
+    // ---------------------------------------------------------------- reporting
+
+    public async Task<bool> ReportAsync(string targetType, int targetId, string reason, string? note)
+    {
+        var userId = auth.UserId;
+        if (userId is null) return false;
+
+        try
+        {
+            await db.From<ForumReportRow>().Insert(new ForumReportRow
+            {
+                ReporterId = userId,
+                TargetType = targetType,
+                TargetId = targetId,
+                Reason = reason,
+                Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            });
+            return true;
+        }
+        catch
+        {
+            Fail("We couldn't send your report. Please try again.");
+            return false;
+        }
+    }
+
+    // ---------------------------------------------------------------- admin local sync
+
+    public void ApplyReplyVerified(int replyId, bool verified)
+    {
+        foreach (var t in threads)
+        {
+            var r = t.Replies.FirstOrDefault(x => x.Id == replyId);
+            if (r is not null) { r.IsVerified = verified; break; }
+        }
+        Changed?.Invoke();
+    }
+
+    public void ApplyThreadHidden(int threadId, bool hidden)
+    {
+        var t = Find(threadId);
+        if (t is not null) t.IsHidden = hidden;
+        Changed?.Invoke();
+    }
+
+    public void ApplyThreadDeleted(int threadId)
+    {
+        var t = Find(threadId);
+        if (t is not null) threads.Remove(t);
+        Changed?.Invoke();
+    }
+
+    public void ApplyReplyHidden(int replyId, bool hidden)
+    {
+        foreach (var t in threads)
+        {
+            var r = t.Replies.FirstOrDefault(x => x.Id == replyId);
+            if (r is not null) { r.IsHidden = hidden; break; }
+        }
+        Changed?.Invoke();
+    }
+
+    public void ApplyReplyDeleted(int replyId)
+    {
+        foreach (var t in threads)
+        {
+            var r = t.Replies.FirstOrDefault(x => x.Id == replyId);
+            if (r is not null) { t.Replies.Remove(r); break; }
+        }
+        Changed?.Invoke();
+    }
+
+    // ---------------------------------------------------------------- editing
+
+    public async Task UpdateThreadAsync(int threadId, string title, string body)
+    {
+        var thread = Find(threadId);
+        if (thread is null || thread.UserId != auth.UserId) return;
+
+        var oldTitle = thread.Title;
+        var oldBody = thread.Body;
+        thread.Title = title.Trim();
+        thread.Body = body.Trim();
+        thread.IsEdited = true;
+        thread.EditedAt = DateTime.Now;
+        Changed?.Invoke();
+
+        try
+        {
+            await db.From<ThreadRow>()
+                .Where(x => x.Id == threadId)
+                .Set(x => x.Title, title.Trim())
+                .Set(x => x.Body, body.Trim())
+                .Set(x => x.IsEdited, true)
+                .Set(x => x.EditedAt, (object?)DateTime.UtcNow)
+                .Update();
+        }
+        catch
+        {
+            thread.Title = oldTitle;
+            thread.Body = oldBody;
+            thread.IsEdited = false;
+            thread.EditedAt = null;
+            Fail("We couldn't save your edit. Please try again.");
+        }
+    }
+
+    public async Task UpdateReplyAsync(int threadId, int replyId, string body)
+    {
+        var reply = Find(threadId)?.Replies.FirstOrDefault(r => r.Id == replyId);
+        if (reply is null || reply.UserId != auth.UserId) return;
+
+        var oldBody = reply.Body;
+        reply.Body = body.Trim();
+        reply.IsEdited = true;
+        reply.EditedAt = DateTime.Now;
+        Changed?.Invoke();
+
+        try
+        {
+            await db.From<ReplyRow>()
+                .Where(x => x.Id == replyId)
+                .Set(x => x.Body, body.Trim())
+                .Set(x => x.IsEdited, true)
+                .Set(x => x.EditedAt, (object?)DateTime.UtcNow)
+                .Update();
+        }
+        catch
+        {
+            reply.Body = oldBody;
+            reply.IsEdited = false;
+            reply.EditedAt = null;
+            Fail("We couldn't save your edit. Please try again.");
+        }
+    }
+
     // ---------------------------------------------------------------- mapping
 
     private static ForumThread ToThread(ThreadRow r, int votes, List<ForumReply> replies) => new()
@@ -236,6 +398,9 @@ public class CommunityState
         Votes = votes,
         Context = r.Context,
         Replies = replies,
+        IsHidden = r.IsHidden,
+        IsEdited = r.IsEdited,
+        EditedAt = r.EditedAt is { } e ? Mapping.ToLocal(e) : null,
     };
 
     private static ForumReply ToReply(ReplyRow r) => new()
@@ -248,5 +413,8 @@ public class CommunityState
         Posted = Mapping.ToLocal(r.CreatedAt),
         IsVerified = r.IsVerified,
         IsAccepted = r.IsAccepted,
+        IsHidden = r.IsHidden,
+        IsEdited = r.IsEdited,
+        EditedAt = r.EditedAt is { } e ? Mapping.ToLocal(e) : null,
     };
 }

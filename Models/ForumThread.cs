@@ -43,6 +43,10 @@ public class ForumReply
 
     /// Chosen by the person who asked.
     public bool IsAccepted { get; set; }
+
+    public bool IsHidden { get; set; }
+    public bool IsEdited { get; set; }
+    public DateTime? EditedAt { get; set; }
 }
 
 /// A question about a specific situation, with its replies.
@@ -65,6 +69,10 @@ public class ForumThread
     public string? Context { get; set; }
 
     public List<ForumReply> Replies { get; set; } = new();
+
+    public bool IsHidden { get; set; }
+    public bool IsEdited { get; set; }
+    public DateTime? EditedAt { get; set; }
 
     public ThreadStatus Status =>
         Replies.Any(r => r.IsVerified) ? ThreadStatus.Verified :
