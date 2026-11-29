@@ -4,6 +4,8 @@
 @inject AuthState Session
 @inject IAuthService Accounts
 @inject NavigationManager Nav
+@inject ThemeState Theme
+@inject NotificationState Notifs
 
 <HeadContent>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,7 +49,16 @@ else
                 <BiraLogo Class="h-8 w-8" InnerColor="#001F3E" />
                 <span class="text-2xl font-extrabold tracking-tighter">BIRa</span>
             </a>
-            <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white lg:hidden" aria-label="Close menu" @onclick="() => menuOpen = false">✕</button>
+            <div class="flex items-center gap-2">
+                <NavLink href="/notifications" ActiveClass="!bg-[#0F69C5] text-white" class="relative grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-[#ADEE68]" aria-label="Notifications" title="Notifications" @onclick="() => menuOpen = false">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5 2 6 2 8H3c0-2 2-3 2-8a7 7 0 0 1 7-7zM9 21h6"/></svg>
+                    @if (Notifs.UnreadCount > 0)
+                    {
+                        <span class="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#ED3F27] px-1 text-[10px] font-extrabold leading-none text-white">@Notifs.UnreadCount</span>
+                    }
+                </NavLink>
+                <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white lg:hidden" aria-label="Close menu" @onclick="() => menuOpen = false">✕</button>
+            </div>
         </div>
 
         <WorkspaceSwitcher />
@@ -71,14 +82,34 @@ else
                     </NavLink>
                 }
             }
+            @if (Session.IsAdmin)
+            {
+                <NavLink href="/admin" ActiveClass="!bg-[#0F69C5] text-white" class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#ADEE68]" @onclick="() => menuOpen = false">
+                    <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                    Admin
+                </NavLink>
+            }
         </nav>
 
         <div class="mt-auto flex items-center gap-3 rounded-2xl bg-white/10 p-3">
             <Avatar Name="@Workspace.UserName" Class="h-10 w-10 text-sm bg-[#ADEE68] text-[#001F3E]" />
             <div class="min-w-0 flex-1 leading-tight">
                 <p class="truncate text-sm font-extrabold text-white">@Workspace.UserName</p>
-                <button type="button" class="text-xs font-semibold text-[#A9BBD1] underline-offset-2 hover:text-white hover:underline" @onclick="LogOutAsync">Log out</button>
+                <div class="flex items-center gap-3">
+                    <a href="/settings" class="text-xs font-semibold text-[#A9BBD1] underline-offset-2 hover:text-white hover:underline">Settings</a>
+                    <button type="button" class="text-xs font-semibold text-[#A9BBD1] underline-offset-2 hover:text-white hover:underline" @onclick="LogOutAsync">Log out</button>
+                </div>
             </div>
+            <button type="button" class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20" aria-label="Toggle dark mode" title="Toggle dark mode" @onclick="Theme.ToggleAsync">
+                @if (Theme.IsDark)
+                {
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                }
+            </button>
         </div>
     </aside>
 
@@ -116,7 +147,13 @@ else
         </main>
 
         <footer class="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-8">
-            <p class="rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-xs text-[#5B6B7F]">Informational aid only. Verify deadlines and tax types against your official BIR Form 2303 COR and issuances.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-xs text-[#5B6B7F]">
+                <p>Informational aid only. Verify deadlines and tax types against your official BIR Form 2303 COR and issuances.</p>
+                <div class="flex gap-4 font-semibold">
+                    <a href="/terms" class="hover:text-[#0F69C5] hover:underline">Terms</a>
+                    <a href="/privacy" class="hover:text-[#0F69C5] hover:underline">Privacy</a>
+                </div>
+            </div>
         </footer>
     </div>
 </div>
@@ -137,7 +174,7 @@ else
     }
 
     /// <summary>These pages work before a business exists. The rest need one.</summary>
-    private static readonly string[] PagesWithoutBusiness = { "/businesses", "/hub", "/community" };
+    private static readonly string[] PagesWithoutBusiness = { "/businesses", "/hub", "/community", "/notifications", "/settings", "/settings/notifications", "/admin" };
 
     private bool NeedsBusiness
     {
@@ -153,6 +190,8 @@ else
     {
         Session.Changed += OnStateChanged;
         Workspace.Changed += OnStateChanged;
+        Notifs.Changed += OnStateChanged;
+        Theme.Changed += OnThemeChanged;
 
         if (!Session.IsSignedIn)
         {
@@ -160,7 +199,9 @@ else
             return;
         }
 
+        await Theme.InitAsync();
         await Workspace.LoadAsync();
+        await Notifs.LoadAsync();
     }
 
     private void OnStateChanged()
@@ -180,10 +221,14 @@ else
         Nav.NavigateTo("/login", replace: true);
     }
 
+    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
+
     public void Dispose()
     {
         Session.Changed -= OnStateChanged;
         Workspace.Changed -= OnStateChanged;
+        Notifs.Changed -= OnStateChanged;
+        Theme.Changed -= OnThemeChanged;
     }
 
     private record NavItem(string Label, string Href, string Icon, bool Soon = false);

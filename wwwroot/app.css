@@ -63,3 +63,107 @@ input.invalid, select.invalid {
 input.invalid:focus, select.invalid:focus {
     --tw-ring-color: rgba(237, 63, 39, 0.15) !important;
 }
+
+/* ============================================================
+   Dark mode overrides (activated via <html data-theme="dark">)
+   ============================================================ */
+[data-theme="dark"],
+[data-theme="dark"] body {
+    background-color: #0B131E;
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .loading {
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .bg-\[\#F6F9FC\],
+[data-theme="dark"] .bg-\[\#F6F9FC\]\/90 {
+    background-color: #0B131E !important;
+}
+
+[data-theme="dark"] .bg-white {
+    background-color: #131F30 !important;
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .bg-\[\#EEF3F9\] {
+    background-color: #1C2C42 !important;
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .bg-\[\#F4FCE8\] {
+    background-color: #1A2D1E !important;
+}
+
+[data-theme="dark"] .bg-\[\#DCEBFA\] {
+    background-color: #163354 !important;
+    color: #93C5FD !important;
+}
+
+[data-theme="dark"] .bg-\[\#001F3E\] {
+    background-color: #070E18;
+}
+
+[data-theme="dark"] button.bg-\[\#001F3E\],
+[data-theme="dark"] a.bg-\[\#001F3E\] {
+    background-color: #163C66 !important;
+    border-color: #26558A !important;
+}
+
+[data-theme="dark"] .border-\[\#E2E8F0\],
+[data-theme="dark"] .divide-\[\#E2E8F0\] > :not([hidden]) ~ :not([hidden]) {
+    border-color: #243449 !important;
+}
+
+[data-theme="dark"] .border-\[\#C9D6E6\] {
+    border-color: #2E425B !important;
+}
+
+[data-theme="dark"] .text-\[\#001F3E\] {
+    color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .bg-\[\#ADEE68\] .text-\[\#001F3E\],
+[data-theme="dark"] .bg-\[\#ADEE68\] {
+    color: #001F3E !important;
+}
+
+[data-theme="dark"] .text-\[\#5B6B7F\],
+[data-theme="dark"] .text-\[\#334155\] {
+    color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .text-\[\#8A9BB0\] {
+    color: #64748B !important;
+}
+
+[data-theme="dark"] .text-\[\#0A4F99\],
+[data-theme="dark"] .text-\[\#0F69C5\] {
+    color: #60A5FA !important;
+}
+
+[data-theme="dark"] .text-\[\#B42A16\] {
+    color: #FCA5A5 !important;
+}
+
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+    background-color: #0F1A29 !important;
+    border-color: #293B52 !important;
+    color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: #64748B !important;
+}
+
+[data-theme="dark"] .hover\:bg-\[\#EEF3F9\]:hover {
+    background-color: #1F324A !important;
+}
+
+[data-theme="dark"] .hover\:bg-white:hover {
+    background-color: #18273B !important;
+}

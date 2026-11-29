@@ -22,5 +22,8 @@ builder.Services.AddScoped<AuthState>();
 builder.Services.AddScoped<IAuthService, SupabaseAuthService>();
 builder.Services.AddScoped<WorkspaceState>();
 builder.Services.AddScoped<CommunityState>();
+builder.Services.AddScoped<NotificationState>();
+builder.Services.AddScoped<AdminState>();
+builder.Services.AddSingleton<ThemeState>();
 
 await builder.Build().RunAsync();
