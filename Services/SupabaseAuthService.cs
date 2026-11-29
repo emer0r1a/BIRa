@@ -134,6 +134,45 @@ public class SupabaseAuthService : IAuthService
         state.Clear();
     }
 
+    public async Task<AuthResult> UpdateProfileAsync(string fullName, string accountType)
+    {
+        var userId = db.Auth.CurrentUser?.Id;
+        if (userId is null) return new AuthResult(false, "You're not signed in.");
+
+        try
+        {
+            await db.From<ProfileRow>()
+                .Where(p => p.Id == userId)
+                .Set(p => p.FullName, fullName.Trim())
+                .Set(p => p.AccountType, accountType)
+                .Update();
+
+            await state.RefreshAsync();
+            return new AuthResult(true);
+        }
+        catch
+        {
+            return new AuthResult(false, "We couldn't save your profile. Please try again.");
+        }
+    }
+
+    public async Task<AuthResult> DeleteAccountAsync()
+    {
+        // Account deletion requires the service-role key (never safe in WASM).
+        // We call an Edge Function that runs server-side with the service-role key.
+        // The function verifies the JWT before deleting.
+        try
+        {
+            var response = await db.Functions.Invoke("delete-account");
+            await SignOutAsync();
+            return new AuthResult(true);
+        }
+        catch
+        {
+            return new AuthResult(false, "We couldn't delete your account. Please contact support.");
+        }
+    }
+
     private static string Explain(GotrueException ex) => ex.Reason switch
     {
         FailureHint.Reason.UserBadLogin => "That email and password don’t match. Check them and try again.",

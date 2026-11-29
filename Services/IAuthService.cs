@@ -16,5 +16,11 @@ public interface IAuthService
     /// Sets a new password for the person who opened a reset link.
     Task<AuthResult> UpdatePasswordAsync(string newPassword);
 
+    /// Updates the user's display name and account type in the profiles table.
+    Task<AuthResult> UpdateProfileAsync(string fullName, string accountType);
+
+    /// Deletes the signed-in account permanently.
+    Task<AuthResult> DeleteAccountAsync();
+
     Task SignOutAsync();
 }

@@ -37,6 +37,12 @@ public class AuthState
     /// The name from the profile, falling back to the part of the email before the "@".
     public string FullName { get; private set; } = "";
 
+    /// The user's selected account type (e.g. "Freelancer", "admin").
+    public string AccountType { get; private set; } = "";
+
+    /// "admin" account type grants the admin dashboard and verified-answer controls.
+    public bool IsAdmin { get; private set; }
+
     /// "recovery" when the page was opened from a password reset link, otherwise "signup" or similar. Null for a normal visit.
     public string? CallbackType { get; private set; }
 
@@ -90,6 +96,8 @@ public class AuthState
     public void Clear()
     {
         FullName = "";
+        AccountType = "";
+        IsAdmin = false;
         CallbackType = null;
         CallbackError = null;
         Changed?.Invoke();
@@ -104,6 +112,8 @@ public class AuthState
     private async Task LoadProfileAsync()
     {
         FullName = "";
+        AccountType = "";
+        IsAdmin = false;
         var id = UserId;
         if (id is null) return;
 
@@ -111,6 +121,8 @@ public class AuthState
         {
             var profile = await db.From<ProfileRow>().Where(p => p.Id == id).Single();
             FullName = profile?.FullName ?? "";
+            AccountType = profile?.AccountType ?? "";
+            IsAdmin = AccountType == "admin";
         }
         catch
         {
