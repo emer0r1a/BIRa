@@ -22,7 +22,7 @@ public class ThemeState
     {
         try
         {
-            var saved = await js.InvokeAsync<string?>("localStorage.getItem", "bira-theme");
+            var saved = await js.InvokeAsync<string?>("biraGetTheme");
             _dark = saved == "dark";
             await ApplyAsync();
         }

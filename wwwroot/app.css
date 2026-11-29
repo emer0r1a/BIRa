@@ -67,6 +67,10 @@ input.invalid:focus, select.invalid:focus {
 /* ============================================================
    Dark mode overrides (activated via <html data-theme="dark">)
    ============================================================ */
+[data-theme="dark"] {
+    color-scheme: dark;
+}
+
 [data-theme="dark"],
 [data-theme="dark"] body {
     background-color: #0B131E;
@@ -78,13 +82,46 @@ input.invalid:focus, select.invalid:focus {
 }
 
 [data-theme="dark"] .bg-\[\#F6F9FC\],
-[data-theme="dark"] .bg-\[\#F6F9FC\]\/90 {
-    background-color: #0B131E !important;
+[data-theme="dark"] .bg-\[\#F6F9FC\]\/90,
+[data-theme="dark"] .bg-\[\#F6F9FC\]\/80 {
+    background-color: rgba(11, 19, 30, 0.9) !important;
+}
+
+[data-theme="dark"] .bira-hero-card {
+    background: linear-gradient(to bottom, #12241B, #0F1C2B, #131F30) !important;
+}
+
+[data-theme="dark"] .text-\[\#2C7A00\] {
+    color: #ADEE68 !important;
+}
+
+[data-theme="dark"] .text-\[\#2B4A6B\] {
+    color: #94A3B8 !important;
 }
 
 [data-theme="dark"] .bg-white {
     background-color: #131F30 !important;
     color: #E2E8F0;
+}
+
+[data-theme="dark"] .bg-white\/60 {
+    background-color: rgba(19, 31, 48, 0.85) !important;
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .bg-white\/70,
+[data-theme="dark"] .bg-white\/85 {
+    background-color: #1C2C42 !important;
+    color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .border-white\/80 {
+    border-color: #243449 !important;
+}
+
+[data-theme="dark"] .border-\[\#001F3E\]\/10,
+[data-theme="dark"] .border-\[\#001F3E\]\/20 {
+    border-color: #2E425B !important;
 }
 
 [data-theme="dark"] .bg-\[\#EEF3F9\] {
@@ -130,7 +167,8 @@ input.invalid:focus, select.invalid:focus {
 }
 
 [data-theme="dark"] .text-\[\#5B6B7F\],
-[data-theme="dark"] .text-\[\#334155\] {
+[data-theme="dark"] .text-\[\#334155\],
+[data-theme="dark"] .text-\[\#4A6580\] {
     color: #94A3B8 !important;
 }
 
@@ -160,10 +198,26 @@ input.invalid:focus, select.invalid:focus {
     color: #64748B !important;
 }
 
+[data-theme="dark"] .hover\:bg-\[\#F6F9FC\]:hover {
+    background-color: #1A2A3E !important;
+}
+
 [data-theme="dark"] .hover\:bg-\[\#EEF3F9\]:hover {
     background-color: #1F324A !important;
 }
 
+[data-theme="dark"] .hover\:bg-\[\#DCEBFA\]:hover {
+    background-color: #1A3A60 !important;
+}
+
 [data-theme="dark"] .hover\:bg-white:hover {
     background-color: #18273B !important;
+}
+
+[data-theme="dark"] .hover\:text-\[\#001F3E\]:hover {
+    color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .hover\:border-\[\#0F69C5\]:hover {
+    border-color: #3898F8 !important;
 }
