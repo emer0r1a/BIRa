@@ -13,4 +13,7 @@ builder.Services.AddScoped<IAuthService, MockAuthService>();
 // Businesses and deadlines shared by the dashboard layout and pages (sample data for now).
 builder.Services.AddScoped<WorkspaceState>();
 
+// Forum threads and replies (sample data for now).
+builder.Services.AddScoped<CommunityState>();
+
 await builder.Build().RunAsync();
