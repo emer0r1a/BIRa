@@ -2,6 +2,7 @@
 @layout DashboardLayout
 @implements IDisposable
 @inject WorkspaceState Workspace
+@inject IJSRuntime JS
 
 <PageTitle>Dashboard | BIRa</PageTitle>
 
@@ -57,17 +58,32 @@
             <p class="mt-1 text-[#5B6B7F]">Due dates are already moved off weekends and holidays.</p>
         </div>
 
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Filter deadlines by status">
-            @foreach (var (label, value) in Filters)
-            {
-                <button type="button"
-                        class="rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(statusFilter == value ? "border-[#001F3E] bg-[#001F3E] text-white" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
-                        aria-pressed="@(statusFilter == value ? "true" : "false")"
-                        @onclick="() => SetFilter(value)">
-                    @label <span class="ml-1 opacity-60">@(value is { } v ? Count(v) : Deadlines.Count)</span>
-                </button>
-            }
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    class="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-bold transition hover:border-[#0F69C5] hover:bg-[#EEF3F9]"
+                    @onclick="ExportIcsAsync"
+                    disabled="@(!Deadlines.Any())">
+                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export .ics
+            </button>
+            <button type="button"
+                    class="inline-flex items-center gap-2 rounded-full bg-[#001F3E] px-4 py-2 text-sm font-bold text-white transition hover:brightness-125"
+                    @onclick="() => customDrawerOpen = true">
+                + Add deadline
+            </button>
         </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter deadlines by status">
+        @foreach (var (label, value) in Filters)
+        {
+            <button type="button"
+                    class="rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(statusFilter == value ? "border-[#001F3E] bg-[#001F3E] text-white" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
+                    aria-pressed="@(statusFilter == value ? "true" : "false")"
+                    @onclick="() => SetFilter(value)">
+                @label <span class="ml-1 opacity-60">@(value is { } v ? Count(v) : Deadlines.Count)</span>
+            </button>
+        }
     </div>
 
     <div class="mt-6 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
@@ -114,13 +130,15 @@
     </div>
 </section>
 
-<DeadlineDrawer Item="openItem" Today="Today" OnClose="Close" OnToggleFiled="ToggleFiled" />
+<DeadlineDrawer Item="openItem" Today="Today" OnClose="Close" OnToggleFiled="ToggleFiled" OnEdit="EditDeadlineAsync" OnDelete="DeleteDeadlineAsync" />
+<CustomDeadlineDrawer Open="customDrawerOpen" DefaultDate="@(selectedDate ?? Today)" OnClose="() => customDrawerOpen = false" OnSave="AddCustomDeadlineAsync" />
 
 @code {
     private DeadlineStatus? statusFilter;
     private DateOnly? selectedDate;
     private DateOnly month;
     private Deadline? openItem;
+    private bool customDrawerOpen;
     private Timer? timer;
 
     private static readonly DeadlineStatus[] Statuses = Enum.GetValues<DeadlineStatus>();
@@ -235,6 +253,36 @@
     private void Close() => openItem = null;
 
     private Task ToggleFiled(Deadline deadline) => Workspace.SetFiledAsync(deadline.Id, !deadline.IsFiled);
+
+    private async Task AddCustomDeadlineAsync((string Title, string FormCode, DateOnly DueDate, string Period, string? Note) input)
+    {
+        var created = await Workspace.AddCustomDeadlineAsync(Workspace.Current.Id, input.Title, input.FormCode, input.DueDate, input.Period, input.Note);
+        if (created is not null)
+        {
+            customDrawerOpen = false;
+        }
+    }
+
+    private async Task EditDeadlineAsync((Deadline Item, string Title, string FormCode, string Period, DateOnly DueDate, string? Note) input)
+    {
+        await Workspace.UpdateDeadlineAsync(input.Item.Id, input.Title, input.FormCode, input.Period, input.DueDate, input.Note);
+    }
+
+    private async Task DeleteDeadlineAsync(Deadline deadline)
+    {
+        if (await Workspace.DeleteDeadlineAsync(deadline.Id))
+        {
+            openItem = null;
+        }
+    }
+
+    private async Task ExportIcsAsync()
+    {
+        var ics = IcsExporter.ToIcs(Deadlines, Workspace.Current.Name);
+        var slug = new string(Workspace.Current.Name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+        var filename = string.IsNullOrEmpty(slug) ? "bira-deadlines.ics" : $"bira-{slug}-deadlines.ics";
+        await JS.InvokeVoidAsync("biraDownloadFile", filename, ics, "text/calendar;charset=utf-8");
+    }
 
     public void Dispose()
     {
