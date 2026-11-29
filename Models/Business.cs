@@ -28,4 +28,7 @@ public class Business
     public string AvatarClass { get; set; } = "bg-[#ADEE68] text-[#001F3E]";
 
     public Business Clone() => (Business)MemberwiseClone();
+
+    /// Stands in for "no business yet" so pages never have to handle null.
+    public static readonly Business Empty = new() { Id = 0, Name = "No business yet" };
 }
