@@ -1,9 +1,11 @@
-<li class="rounded-2xl border px-4 py-4 transition sm:px-5 @(IsDone ? "border-[#ADEE68] bg-[#F4FCE8]" : "border-[#E2E8F0] bg-white")">
+<li class="rounded-2xl border px-4 py-4 transition sm:px-5 @(IsDone ? "border-[#ADEE68] bg-[#F4FCE8]" : Locked ? "border-[#E2E8F0] bg-white opacity-60" : "border-[#E2E8F0] bg-white")">
     <div class="flex items-start gap-4">
         <button type="button" role="checkbox"
-                class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(IsDone ? "border-[#ADEE68] bg-[#ADEE68] text-[#001F3E]" : "border-[#C9D6E6] bg-white hover:border-[#0F69C5]")"
+                disabled="@Locked"
+                class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(IsDone ? "border-[#ADEE68] bg-[#ADEE68] text-[#001F3E]" : Locked ? "cursor-not-allowed border-[#E2E8F0] bg-[#F6F9FC]" : "border-[#C9D6E6] bg-white hover:border-[#0F69C5]")"
                 aria-checked="@(IsDone ? "true" : "false")"
-                aria-label="@((IsDone ? "Mark as not done: " : "Mark as done: ") + Item.Title)"
+                aria-label="@(Locked ? $"Complete previous step before: {Item.Title}" : (IsDone ? "Mark as not done: " : "Mark as done: ") + Item.Title)"
+                title="@(Locked ? $"Complete Step {Number - 1} first" : null)"
                 @onclick="() => OnToggle.InvokeAsync(Item)">
             @if (IsDone)
             {
@@ -41,5 +43,6 @@
     [Parameter, EditorRequired] public GuideStep Item { get; set; } = default!;
     [Parameter] public int Number { get; set; }
     [Parameter] public bool IsDone { get; set; }
+    [Parameter] public bool Locked { get; set; }
     [Parameter] public EventCallback<GuideStep> OnToggle { get; set; }
 }

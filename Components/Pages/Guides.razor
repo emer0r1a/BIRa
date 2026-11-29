@@ -90,7 +90,9 @@
             @if (Steps.Count > 0 && DoneCount(Selected) == Steps.Count)
             {
                 <div class="mt-5 flex items-start gap-4 rounded-2xl bg-[#ADEE68] p-5 text-[#001F3E]" role="status">
-                    <span class="text-3xl" aria-hidden="true">🎉</span>
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#001F3E] text-[#ADEE68]" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                    </span>
                     <div>
                         <p class="text-lg font-extrabold leading-tight">Checklist complete</p>
                         <p class="mt-1 text-sm">Nice work. @(Selected.LinkedToDeadline ? "You’re ready to file. Double-check the due date on your dashboard." : "You’ve covered every step in this guide.")</p>
@@ -99,9 +101,15 @@
             }
 
             <ol class="mt-6 space-y-3">
+                @{
+                    var previousAllDone = true;
+                }
                 @foreach (var (step, index) in Steps.Select((item, i) => (item, i + 1)))
                 {
-                    <ChecklistStep Item="step" Number="index" IsDone="Workspace.IsStepDone(Workspace.Current.Id, selectedId, step.Id)" OnToggle="Toggle" />
+                    var isDone = Workspace.IsStepDone(Workspace.Current.Id, selectedId, step.Id);
+                    var locked = !isDone && !previousAllDone;
+                    <ChecklistStep Item="step" Number="index" IsDone="isDone" Locked="locked" OnToggle="Toggle" />
+                    previousAllDone = previousAllDone && isDone;
                 }
             </ol>
 
@@ -181,7 +189,37 @@
 
     private void SelectGuide(Guide guide) => selectedId = guide.Id;
 
-    private Task Toggle(GuideStep step) => Workspace.ToggleStepAsync(Workspace.Current.Id, selectedId, step.Id);
+    private async Task Toggle(GuideStep step)
+    {
+        var steps = Steps;
+        var idx = steps.FindIndex(s => s.Id == step.Id);
+        if (idx < 0) return;
+
+        var bizId = Workspace.Current.Id;
+        var isDone = Workspace.IsStepDone(bizId, selectedId, step.Id);
+
+        if (!isDone)
+        {
+            // Prevent checking a step if any earlier step is incomplete.
+            for (var i = 0; i < idx; i++)
+            {
+                if (!Workspace.IsStepDone(bizId, selectedId, steps[i].Id)) return;
+            }
+            await Workspace.ToggleStepAsync(bizId, selectedId, step.Id);
+        }
+        else
+        {
+            // Unchecking an earlier step also unchecks any completed steps after it.
+            await Workspace.ToggleStepAsync(bizId, selectedId, step.Id);
+            for (var i = idx + 1; i < steps.Count; i++)
+            {
+                if (Workspace.IsStepDone(bizId, selectedId, steps[i].Id))
+                {
+                    await Workspace.ToggleStepAsync(bizId, selectedId, steps[i].Id);
+                }
+            }
+        }
+    }
 
     private Task Reset() => Workspace.ResetGuideAsync(Workspace.Current.Id, selectedId);
 
