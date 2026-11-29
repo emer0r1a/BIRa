@@ -29,13 +29,13 @@
     </div>
 }
 
-<div class="mt-8 max-w-lg space-y-6">
+<div class="mt-8 grid gap-6 lg:grid-cols-2">
 
     @* ── Profile ─────────────────────────────────────────── *@
-    <section class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-6">
+    <section class="flex flex-col rounded-[1.75rem] border border-[#E2E8F0] bg-white p-6">
         <h2 class="text-lg font-extrabold">Profile</h2>
 
-        <div class="mt-4 space-y-4">
+        <div class="mt-4 flex-1 space-y-4">
             <div>
                 <label for="set-name" class="block text-sm font-bold">Full name</label>
                 <input id="set-name" type="text" autocomplete="name" class="mt-2 w-full rounded-2xl border border-[#E2E8F0] px-4 py-3 text-sm focus:border-[#0F69C5] focus:outline-none" @bind="fullName" />
@@ -72,10 +72,10 @@
     </section>
 
     @* ── Change password ──────────────────────────────────── *@
-    <section class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-6">
+    <section class="flex flex-col rounded-[1.75rem] border border-[#E2E8F0] bg-white p-6">
         <h2 class="text-lg font-extrabold">Change password</h2>
 
-        <div class="mt-4 space-y-4">
+        <div class="mt-4 flex-1 space-y-4">
             <div>
                 <label for="set-pw" class="block text-sm font-bold">New password</label>
                 <input id="set-pw" type="password" autocomplete="new-password" class="mt-2 w-full rounded-2xl border border-[#E2E8F0] px-4 py-3 text-sm focus:border-[#0F69C5] focus:outline-none" @bind="newPassword" />
@@ -95,7 +95,7 @@
     </section>
 
     @* ── Delete account ───────────────────────────────────── *@
-    <section class="rounded-[1.75rem] border border-[#ED3F27]/30 bg-[#ED3F27]/5 p-6">
+    <section class="rounded-[1.75rem] border border-[#ED3F27]/30 bg-[#ED3F27]/5 p-6 lg:col-span-2">
         <h2 class="text-lg font-extrabold text-[#B42A16]">Delete account</h2>
         <p class="mt-2 text-sm text-[#5B6B7F]">
             This permanently removes your account, all your businesses, deadlines, and forum posts.

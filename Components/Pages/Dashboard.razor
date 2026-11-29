@@ -27,7 +27,7 @@
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#ED3F27] text-lg font-extrabold text-white" aria-hidden="true">!</span>
             <p class="text-sm"><span class="font-extrabold">@Count(DeadlineStatus.Overdue) overdue @(Count(DeadlineStatus.Overdue) == 1 ? "filing" : "filings").</span> Late filing can add a surcharge, interest and a compromise penalty, so it’s best to file as soon as you can.</p>
         </div>
-        <a href="#compliance" class="w-fit shrink-0 rounded-full bg-[#001F3E] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-125" @onclick="() => SetFilter(DeadlineStatus.Overdue)">Review now</a>
+        <button type="button" class="w-fit shrink-0 rounded-full bg-[#001F3E] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-125" @onclick="() => JumpToComplianceAsync(DeadlineStatus.Overdue)">Review now</button>
     </div>
 }
 
@@ -38,14 +38,14 @@
     <div class="grid grid-cols-2 gap-4">
         @foreach (var s in Statuses)
         {
-            <a href="#compliance" class="group flex flex-col justify-between rounded-3xl border border-[#E2E8F0] bg-white p-5 transition hover:border-[#0F69C5] focus-visible:outline-2 focus-visible:outline-[#0F69C5]" @onclick="() => SetFilter(s)">
+            <button type="button" class="group flex flex-col justify-between rounded-3xl border border-[#E2E8F0] bg-white p-5 text-left transition hover:border-[#0F69C5] focus-visible:outline-2 focus-visible:outline-[#0F69C5]" @onclick="() => JumpToComplianceAsync(s)">
                 <span class="h-1.5 w-10 rounded-full @s.DotClass()" aria-hidden="true"></span>
                 <span class="mt-6 block">
                     <span class="block text-5xl font-extrabold leading-none tracking-tighter">@Count(s)</span>
                     <span class="mt-2 block font-extrabold">@s.Label()</span>
                     <span class="block text-xs text-[#5B6B7F]">@s.Hint()</span>
                 </span>
-            </a>
+            </button>
         }
     </div>
 </div>
@@ -109,7 +109,16 @@
             else
             {
                 <div class="px-6 py-14 text-center">
-                    <p class="text-4xl" aria-hidden="true">@(statusFilter == DeadlineStatus.Overdue ? "🎉" : "🗓️")</p>
+                    <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl @(statusFilter == DeadlineStatus.Overdue ? "bg-[#ADEE68] text-[#001F3E]" : "bg-[#EEF3F9] text-[#0F69C5]")" aria-hidden="true">
+                        @if (statusFilter == DeadlineStatus.Overdue)
+                        {
+                            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6zM16 2v4M8 2v4M3 10h18" /></svg>
+                        }
+                    </span>
                     <h3 class="mt-3 text-xl font-extrabold tracking-tight">@EmptyTitle</h3>
                     <p class="mx-auto mt-1 max-w-xs text-sm text-[#5B6B7F]">@EmptyText</p>
                     @if (statusFilter is not null || selectedDate is not null)
@@ -228,6 +237,12 @@
     {
         statusFilter = status;
         selectedDate = null;
+    }
+
+    private async Task JumpToComplianceAsync(DeadlineStatus status)
+    {
+        SetFilter(status);
+        try { await JS.InvokeVoidAsync("biraScrollTo", "compliance"); } catch { }
     }
 
     private void ClearFilters()
