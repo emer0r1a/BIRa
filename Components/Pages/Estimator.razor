@@ -1,0 +1,371 @@
+@page "/estimator"
+@layout DashboardLayout
+@implements IDisposable
+@inject WorkspaceState Workspace
+
+<PageTitle>Tax estimator | BIRa</PageTitle>
+
+@* ============ HEADER ============ *@
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <h1 class="text-3xl font-extrabold leading-tight tracking-tighter sm:text-5xl">Tax estimator</h1>
+        <p class="mt-1 max-w-xl text-[#5B6B7F]">Preview what you may owe, compare your options, and see what filing late could add.</p>
+    </div>
+    <ul class="flex flex-wrap gap-2 text-xs font-bold">
+        <li class="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">For @Workspace.Current.Name</li>
+        <li class="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">@Workspace.Current.Regime</li>
+    </ul>
+</div>
+
+<div class="mt-8 inline-flex rounded-full border border-[#E2E8F0] bg-white p-1" role="tablist" aria-label="Calculator">
+    <button type="button" role="tab" id="tab-tax" aria-controls="panel-tax" aria-selected="@(tab == Tab.Tax ? "true" : "false")"
+            class="rounded-full px-5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#0F69C5] @(tab == Tab.Tax ? "bg-[#001F3E] text-white" : "text-[#5B6B7F] hover:text-[#001F3E]")"
+            @onclick="() => tab = Tab.Tax">Tax estimate</button>
+    <button type="button" role="tab" id="tab-penalty" aria-controls="panel-penalty" aria-selected="@(tab == Tab.Penalty ? "true" : "false")"
+            class="rounded-full px-5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#0F69C5] @(tab == Tab.Penalty ? "bg-[#001F3E] text-white" : "text-[#5B6B7F] hover:text-[#001F3E]")"
+            @onclick="() => tab = Tab.Penalty">Penalty calculator</button>
+</div>
+
+@if (tab == Tab.Tax)
+{
+    @* ============ TAX ESTIMATE ============ *@
+    <section id="panel-tax" role="tabpanel" aria-labelledby="tab-tax" class="mt-6">
+        <div class="grid gap-5 lg:grid-cols-[1fr_400px]">
+
+            <div class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 sm:p-8">
+                <h2 class="text-2xl font-extrabold tracking-tight">Your numbers</h2>
+
+                <div class="mt-5 space-y-5">
+                    <AuthField Label="Gross sales or receipts" InputId="est-gross" Hint="Year to date, before any deductions. Leave out VAT.">
+                        <MoneyField Id="est-gross" @bind-Value="gross" />
+                    </AuthField>
+
+                    <div>
+                        <p class="text-sm font-bold" id="regime-label">Income tax regime</p>
+                        <div class="mt-1.5 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="regime-label">
+                            @foreach (var option in BusinessOptions.Regimes)
+                            {
+                                <button type="button" role="radio" aria-checked="@(regime == option ? "true" : "false")"
+                                        class="rounded-2xl border px-3 py-3 text-left text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#0F69C5] @(regime == option ? "border-[#001F3E] bg-[#001F3E] text-white" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
+                                        @onclick="() => regime = option">@option</button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (regime == BusinessOptions.Flat8)
+                    {
+                        <label class="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#F6F9FC] p-4 text-sm">
+                            <input type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-[#0F69C5]" checked="@mixedIncome" @onchange="e => mixedIncome = (bool)(e.Value ?? false)" />
+                            <span><span class="font-bold">I also have a regular job.</span> <span class="text-[#5B6B7F]">The ₱250,000 allowance only applies if you earn purely from self-employment.</span></span>
+                        </label>
+                    }
+
+                    @if (regime == BusinessOptions.GraduatedItemized)
+                    {
+                        <AuthField Label="Deductible expenses" InputId="est-expenses" Hint="Only business expenses you can back up with receipts.">
+                            <MoneyField Id="est-expenses" @bind-Value="expenses" />
+                        </AuthField>
+                    }
+
+                    <AuthField Label="Business tax" InputId="est-taxtype" Hint="Check your COR. The 8% option replaces percentage tax.">
+                        <select id="est-taxtype" class="@AuthField.InputClass" @bind="taxType">
+                            @foreach (var t in BusinessOptions.TaxTypes)
+                            {
+                                <option value="@t">@t</option>
+                            }
+                        </select>
+                    </AuthField>
+
+                    @if (taxType == BusinessOptions.Vat)
+                    {
+                        <AuthField Label="Input VAT" InputId="est-inputvat" Hint="VAT you paid on business purchases, backed by invoices.">
+                            <MoneyField Id="est-inputvat" @bind-Value="inputVat" />
+                        </AuthField>
+                    }
+
+                    <AuthField Label="Payments and credits so far" InputId="est-credits" Hint="Quarterly payments you already made plus Form 2307 credits.">
+                        <MoneyField Id="est-credits" @bind-Value="credits" />
+                    </AuthField>
+                </div>
+            </div>
+
+            <div class="rounded-[1.75rem] bg-gradient-to-br from-[#001F3E] to-[#0B3B73] p-6 text-white sm:p-8 lg:self-start" aria-live="polite">
+                <p class="text-xs font-bold uppercase tracking-widest text-[#A9BBD1]">Estimated tax on this amount</p>
+                <p class="mt-2 text-5xl font-extrabold leading-none tracking-tighter">@Peso.Format(Selected.Total)</p>
+                <p class="mt-2 text-sm text-[#A9BBD1]">@(Gross > 0 ? $"About {Peso.Percent(Selected.Total / Gross)} of your gross" : "Enter your gross sales to start")</p>
+
+                @if (!Selected.Eligible)
+                {
+                    <p class="mt-4 rounded-2xl bg-white/10 px-4 py-3 text-sm">@Selected.Note Pick another regime to see a valid estimate.</p>
+                }
+
+                <dl class="mt-6 space-y-3 text-sm">
+                    <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Income tax (@regime)</dt><dd class="font-bold">@Peso.Format(Selected.IncomeTax)</dd></div>
+                    <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">@Selected.BusinessTaxLabel</dt><dd class="font-bold">@Peso.Format(Selected.BusinessTax)</dd></div>
+                    <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Less payments and credits</dt><dd class="font-bold">−@Peso.Format(Credits)</dd></div>
+                    <div class="flex justify-between gap-4 border-t border-white/15 pt-3 text-base"><dt class="font-extrabold">Balance to pay</dt><dd class="font-extrabold text-[#ADEE68]">@Peso.Format(Balance)</dd></div>
+                </dl>
+
+                @if (!string.IsNullOrEmpty(Selected.Note) && Selected.Eligible)
+                {
+                    <p class="mt-4 text-xs text-[#A9BBD1]">@Selected.Note</p>
+                }
+
+                <button type="button" class="mt-6 w-full rounded-full bg-[#ADEE68] px-6 py-3 font-bold text-[#001F3E] transition hover:brightness-95" @onclick="CheckPenalty">See what filing late could add</button>
+            </div>
+        </div>
+
+        @* ---- compare regimes ---- *@
+        <div class="mt-10">
+            <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Compare your options</h2>
+            <p class="mt-1 text-[#5B6B7F]">Same numbers, each regime side by side. Income tax and business tax are both included.</p>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-3">
+                @foreach (var item in Comparison)
+                {
+                    <RegimeCard Item="item" Gross="Gross" IsSelected="item.Regime == regime" IsLowest="item == Lowest" OnSelect="PickRegime" />
+                }
+            </div>
+
+            @if (Lowest is not null && Lowest.Regime != regime && Selected.Total - Lowest.Total > 0)
+            {
+                <p class="mt-4 rounded-2xl bg-[#ADEE68] px-5 py-3 text-sm font-semibold text-[#001F3E]">
+                    <span class="font-extrabold">@Lowest.Regime</span> comes out about @Peso.Format(Selected.Total - Lowest.Total) lower than your current selection on these numbers.
+                </p>
+            }
+        </div>
+
+        <div class="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-5 text-sm text-[#5B6B7F]">
+            <p class="font-extrabold text-[#001F3E]">What this estimate leaves out</p>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+                <li>Income from a regular job. It’s taxed separately.</li>
+                <li>Deductions beyond the expenses you enter, and credits you haven’t listed.</li>
+                <li>Which regime you’re allowed to use. Confirm eligibility with your COR and the BIR.</li>
+                <li>Rates and thresholds change, so treat this as a planning aid, not a return.</li>
+            </ul>
+        </div>
+    </section>
+}
+else
+{
+    @* ============ PENALTY CALCULATOR ============ *@
+    <section id="panel-penalty" role="tabpanel" aria-labelledby="tab-penalty" class="mt-6">
+        <div class="grid gap-5 lg:grid-cols-[1fr_400px]">
+
+            <div class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 sm:p-8">
+                <h2 class="text-2xl font-extrabold tracking-tight">Filing details</h2>
+
+                <div class="mt-5 space-y-5">
+                    <AuthField Label="Tax due" InputId="pen-tax" Hint="The tax you should have paid on this return. Enter 0 if none is due.">
+                        <MoneyField Id="pen-tax" @bind-Value="penaltyTax" />
+                        <button type="button" class="mt-2 text-xs font-bold text-[#0F69C5] hover:underline" @onclick="UseEstimate">Use my estimate (@Peso.Format(Balance))</button>
+                    </AuthField>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <AuthField Label="Due date" InputId="pen-due" Hint="@DueHint">
+                            <input id="pen-due" type="date" class="@AuthField.InputClass" @bind="dueDate" />
+                        </AuthField>
+                        <AuthField Label="Date you’ll file or pay" InputId="pen-paid" Hint="Defaults to today.">
+                            <input id="pen-paid" type="date" class="@AuthField.InputClass" @bind="paidDate" />
+                        </AuthField>
+                    </div>
+
+                    <AuthField Label="Taxpayer size" InputId="pen-class" Hint="@ClassHint">
+                        <select id="pen-class" class="@AuthField.InputClass" @bind="classChoice">
+                            <option value="">Auto (from the gross sales you entered)</option>
+                            @foreach (var c in Enum.GetValues<TaxpayerClass>())
+                            {
+                                <option value="@c">@c.Label() · @c.Range()</option>
+                            }
+                        </select>
+                    </AuthField>
+                </div>
+            </div>
+
+            <div class="rounded-[1.75rem] bg-gradient-to-br from-[#001F3E] to-[#0B3B73] p-6 text-white sm:p-8 lg:self-start" aria-live="polite">
+                @if (!Penalty.IsLate)
+                {
+                    <span class="rounded-full bg-[#ADEE68] px-3 py-1 text-xs font-bold text-[#001F3E]">On time</span>
+                    <p class="mt-4 text-5xl font-extrabold leading-none tracking-tighter">@Peso.FormatCents(Penalty.TaxDue)</p>
+                    <p class="mt-2 text-sm text-[#A9BBD1]">Filing on or before the due date means no surcharge, interest or compromise penalty.</p>
+                }
+                else
+                {
+                    <span class="rounded-full bg-[#ED3F27] px-3 py-1 text-xs font-bold text-white">@Penalty.DaysLate @(Penalty.DaysLate == 1 ? "day" : "days") late</span>
+                    <p class="mt-4 text-xs font-bold uppercase tracking-widest text-[#A9BBD1]">Total payable</p>
+                    <p class="mt-1 text-5xl font-extrabold leading-none tracking-tighter">@Peso.FormatCents(Penalty.Total)</p>
+                    <p class="mt-2 text-sm text-[#A9BBD1]">@(Penalty.TaxDue > 0 ? $"That’s {Peso.FormatCents(Penalty.Penalties)} on top of your tax." : "No tax is due, but a compromise penalty may still apply for filing late.")</p>
+
+                    <dl class="mt-6 space-y-3 text-sm">
+                        <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Tax due</dt><dd class="font-bold">@Peso.FormatCents(Penalty.TaxDue)</dd></div>
+                        <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Surcharge (@(Penalty.Class.SurchargeRate().ToString("0%")))</dt><dd class="font-bold">@Peso.FormatCents(Penalty.Surcharge)</dd></div>
+                        <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Interest (@(Penalty.Class.InterestRate().ToString("0%")) a year)</dt><dd class="font-bold">@Peso.FormatCents(Penalty.Interest)</dd></div>
+                        <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Compromise penalty</dt><dd class="font-bold">@Peso.FormatCents(Penalty.Compromise)</dd></div>
+                    </dl>
+
+                    <div class="mt-6"><PenaltyBar Tax="Penalty.TaxDue" Surcharge="Penalty.Surcharge" Interest="Penalty.Interest" Compromise="Penalty.Compromise" /></div>
+                }
+            </div>
+        </div>
+
+        <div class="mt-8 grid gap-5 lg:grid-cols-2">
+            <div class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 sm:p-8">
+                <h2 class="text-xl font-extrabold tracking-tight">How late penalties work</h2>
+                <ul class="mt-4 space-y-3 text-sm text-[#5B6B7F]">
+                    <li><span class="font-extrabold text-[#001F3E]">Surcharge:</span> a one-time percentage of the tax due.</li>
+                    <li><span class="font-extrabold text-[#001F3E]">Interest:</span> a yearly rate on the unpaid tax, counted by the day from the due date until you pay.</li>
+                    <li><span class="font-extrabold text-[#001F3E]">Compromise penalty:</span> a fixed amount based on how much tax is unpaid. It’s ₱1,000 when no tax is due.</li>
+                    <li>A higher surcharge can apply in cases of willful neglect or fraud. This calculator doesn’t cover those.</li>
+                </ul>
+            </div>
+
+            <div class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 sm:p-8">
+                <h2 class="text-xl font-extrabold tracking-tight">Rates by taxpayer size</h2>
+                <table class="mt-4 w-full text-left text-sm">
+                    <thead class="text-xs uppercase tracking-wide text-[#5B6B7F]">
+                        <tr><th class="pb-2 font-bold">Size</th><th class="pb-2 font-bold">Gross sales</th><th class="pb-2 font-bold">Surcharge</th><th class="pb-2 font-bold">Interest</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#E2E8F0]">
+                        @foreach (var c in Enum.GetValues<TaxpayerClass>())
+                        {
+                            <tr class="@(c == Penalty.Class ? "bg-[#F4FCE8] font-bold" : "")">
+                                <td class="py-2 pr-2">@c.Label()</td>
+                                <td class="py-2 pr-2">@c.Range()</td>
+                                <td class="py-2 pr-2">@c.SurchargeRate().ToString("0%")</td>
+                                <td class="py-2">@c.InterestRate().ToString("0%")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <details class="mt-5 rounded-xl bg-[#EEF3F9] px-4 py-3 text-sm">
+                    <summary class="cursor-pointer select-none font-bold text-[#0F69C5]">Compromise penalty schedule</summary>
+                    <ul class="mt-3 space-y-1 text-[#5B6B7F]">
+                        @foreach (var (label, amount) in CompromiseRows)
+                        {
+                            <li class="flex justify-between gap-4"><span>@label</span><span class="font-bold text-[#001F3E]">@Peso.Format(amount)</span></li>
+                        }
+                    </ul>
+                </details>
+            </div>
+        </div>
+
+        <p class="mt-6 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-xs text-[#5B6B7F]">
+            Estimates only. The BIR decides the final amounts, and compromise penalties can differ from the standard schedule.
+        </p>
+    </section>
+}
+
+@code {
+    /// <summary>Opens a tab directly: /estimator?tab=penalty</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabParam { get; set; }
+
+    private enum Tab { Tax, Penalty }
+
+    private Tab tab = Tab.Tax;
+    private string? appliedTabParam;
+
+    // Tax estimate inputs
+    private decimal? gross = 600_000m;
+    private decimal? expenses = 150_000m;
+    private decimal? inputVat = 0m;
+    private decimal? credits = 0m;
+    private bool mixedIncome;
+    private string regime = BusinessOptions.Flat8;
+    private string taxType = BusinessOptions.IncomeTaxOnly;
+
+    // Penalty inputs
+    private decimal? penaltyTax;
+    private DateOnly dueDate;
+    private DateOnly paidDate;
+    private string classChoice = "";
+
+    private decimal Gross => gross ?? 0m;
+    private decimal Credits => credits ?? 0m;
+
+    private RegimeEstimate Selected => TaxCalculator.Estimate(regime, Gross, expenses ?? 0m, mixedIncome, taxType, inputVat ?? 0m);
+
+    private IReadOnlyList<RegimeEstimate> Comparison => TaxCalculator.Compare(Gross, expenses ?? 0m, mixedIncome, taxType, inputVat ?? 0m);
+
+    private RegimeEstimate? Lowest => Comparison.Where(c => c.Eligible).OrderBy(c => c.Total).FirstOrDefault();
+
+    private decimal Balance => Math.Max(0m, Selected.Total - Credits);
+
+    private TaxpayerClass AutoClass => TaxpayerClassExtensions.FromGrossSales(Gross);
+
+    private TaxpayerClass ChosenClass => Enum.TryParse<TaxpayerClass>(classChoice, out var c) ? c : AutoClass;
+
+    private PenaltyEstimate Penalty => TaxCalculator.Penalty(penaltyTax ?? 0m, dueDate, paidDate, ChosenClass);
+
+    private string ClassHint => classChoice == ""
+        ? $"Using {AutoClass.Label()} ({AutoClass.Range()}), based on your gross sales."
+        : "Set manually. Micro and small taxpayers get lower surcharge and interest.";
+
+    private string DueHint => NextDeadline is null
+        ? "The date printed on your return’s deadline."
+        : $"From your next deadline: {NextDeadline.FormCode}, {NextDeadline.Period}.";
+
+    private Deadline? NextDeadline => Workspace.CurrentDeadlines.FirstOrDefault(d => !d.IsFiled);
+
+    private static IEnumerable<(string Label, decimal Amount)> CompromiseRows
+    {
+        get
+        {
+            var rows = new List<(string, decimal)> { ("No tax due", TaxRules.NoTaxDueCompromise) };
+            decimal previous = 0m;
+            foreach (var (upTo, amount) in TaxRules.CompromiseBands)
+            {
+                var label = upTo == decimal.MaxValue
+                    ? $"Over {Peso.Format(previous)}"
+                    : previous == 0m ? $"Up to {Peso.Format(upTo)}" : $"{Peso.Format(previous)} to {Peso.Format(upTo)}";
+                rows.Add((label, amount));
+                previous = upTo;
+            }
+            return rows;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Workspace.Changed += OnWorkspaceChanged;
+        paidDate = Workspace.Today;
+        ApplyBusiness();
+        penaltyTax = Math.Round(Balance, 0);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (TabParam != appliedTabParam)
+        {
+            appliedTabParam = TabParam;
+            if (string.Equals(TabParam, "penalty", StringComparison.OrdinalIgnoreCase)) tab = Tab.Penalty;
+        }
+    }
+
+    /// <summary>Starts from the selected business's regime, tax type and next due date.</summary>
+    private void ApplyBusiness()
+    {
+        regime = Workspace.Current.Regime;
+        taxType = Workspace.Current.TaxType;
+        dueDate = NextDeadline?.DueDate ?? Workspace.Today;
+    }
+
+    private void OnWorkspaceChanged()
+    {
+        ApplyBusiness();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void PickRegime(RegimeEstimate estimate) => regime = estimate.Regime;
+
+    private void UseEstimate() => penaltyTax = Math.Round(Balance, 0);
+
+    private void CheckPenalty()
+    {
+        UseEstimate();
+        tab = Tab.Penalty;
+    }
+
+    public void Dispose() => Workspace.Changed -= OnWorkspaceChanged;
+}
