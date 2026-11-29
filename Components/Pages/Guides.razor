@@ -181,9 +181,9 @@
 
     private void SelectGuide(Guide guide) => selectedId = guide.Id;
 
-    private void Toggle(GuideStep step) => Workspace.ToggleStep(Workspace.Current.Id, selectedId, step.Id);
+    private Task Toggle(GuideStep step) => Workspace.ToggleStepAsync(Workspace.Current.Id, selectedId, step.Id);
 
-    private void Reset() => Workspace.ResetGuide(Workspace.Current.Id, selectedId);
+    private Task Reset() => Workspace.ResetGuideAsync(Workspace.Current.Id, selectedId);
 
     public void Dispose() => Workspace.Changed -= OnWorkspaceChanged;
 }

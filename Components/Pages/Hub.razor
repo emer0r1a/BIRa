@@ -12,7 +12,10 @@
         <p class="mt-1 max-w-xl text-[#5B6B7F]">Recent BIR updates in a few lines, plus plain-language explainers. Search, or filter by topic.</p>
     </div>
     <ul class="flex flex-wrap gap-2 text-xs font-bold">
-        <li class="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">For @Workspace.Current.Name</li>
+        @if (Workspace.HasBusiness)
+        {
+            <li class="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">For @Workspace.Current.Name</li>
+        }
     </ul>
 </div>
 
@@ -82,7 +85,7 @@ else
             <ul class="mt-5 grid gap-5 md:grid-cols-2">
                 @foreach (var a in Updates)
                 {
-                    <li><ArticleCard Item="a" AffectsYou="KnowledgeCatalog.AppliesTo(a, Workspace.Current)" OnOpen="Open" /></li>
+                    <li><ArticleCard Item="a" AffectsYou="Workspace.HasBusiness && KnowledgeCatalog.AppliesTo(a, Workspace.Current)" OnOpen="Open" /></li>
                 }
             </ul>
         </section>
@@ -95,7 +98,7 @@ else
             <ul class="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 @foreach (var a in Explainers)
                 {
-                    <li><ArticleCard Item="a" AffectsYou="KnowledgeCatalog.AppliesTo(a, Workspace.Current)" OnOpen="Open" /></li>
+                    <li><ArticleCard Item="a" AffectsYou="Workspace.HasBusiness && KnowledgeCatalog.AppliesTo(a, Workspace.Current)" OnOpen="Open" /></li>
                 }
             </ul>
         </section>
@@ -104,7 +107,7 @@ else
 
 <p class="mt-10 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-xs text-[#5B6B7F]">Sample content, summarized for clarity. Always check the official BIR issuance and your COR before you act.</p>
 
-<ArticleDrawer Item="openItem" AffectsYou="openItem is not null && KnowledgeCatalog.AppliesTo(openItem, Workspace.Current)" BusinessName="@Workspace.Current.Name" OnClose="Close" />
+<ArticleDrawer Item="openItem" AffectsYou="Workspace.HasBusiness && openItem is not null && KnowledgeCatalog.AppliesTo(openItem, Workspace.Current)" BusinessName="@Workspace.Current.Name" OnClose="Close" />
 
 @code {
     /// <summary>Open the hub on one topic: /hub?tag=Penalties</summary>
@@ -133,7 +136,7 @@ else
     private IEnumerable<Article> Filtered => KnowledgeCatalog.All
         .Where(a => kind is null || a.Kind == kind)
         .Where(a => tag is null || a.Tags.Contains(tag))
-        .Where(a => !onlyMine || KnowledgeCatalog.AppliesTo(a, Workspace.Current))
+        .Where(a => !onlyMine || (Workspace.HasBusiness && KnowledgeCatalog.AppliesTo(a, Workspace.Current)))
         .Where(Matches);
 
     private List<Article> Updates => Filtered.Where(a => a.Kind == ArticleKind.Update).ToList();

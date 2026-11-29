@@ -152,21 +152,24 @@
 
     private void OpenDashboard(Business business) => Nav.NavigateTo("/dashboard");
 
-    private Task SaveAsync(BusinessFormModel form)
+    private async Task SaveAsync(BusinessFormModel form)
     {
         if (editing is null)
         {
-            var added = Workspace.AddBusiness(form);
+            var added = await Workspace.AddBusinessAsync(form);
+            if (added is null) return; // the banner at the top explains what went wrong
+
             notice = $"Added {added.Name}. We created starter deadlines from its tax type, so check them against your COR.";
         }
         else
         {
-            Workspace.UpdateBusiness(editing.Id, form);
+            var saved = await Workspace.UpdateBusinessAsync(editing.Id, form);
+            if (!saved) return;
+
             notice = $"Saved changes to {form.Name.Trim()}.";
         }
 
         drawerOpen = false;
-        return Task.CompletedTask;
     }
 
     public void Dispose() => Workspace.Changed -= OnWorkspaceChanged;
