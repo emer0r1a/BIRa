@@ -150,7 +150,14 @@
         .OrderBy(d => d.IsFiled)
         .ThenBy(d => d.IsFiled ? -d.DueDate.DayNumber : d.DueDate.DayNumber);
 
-    private string FirstName => Workspace.UserName.Split(' ')[0];
+    private string FirstName
+    {
+        get
+        {
+            var parts = Workspace.UserName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 0 ? parts[0] : "there";
+        }
+    }
 
     private string Greeting
     {
@@ -227,7 +234,7 @@
 
     private void Close() => openItem = null;
 
-    private void ToggleFiled(Deadline deadline) => Workspace.SetFiled(deadline.Id, !deadline.IsFiled);
+    private Task ToggleFiled(Deadline deadline) => Workspace.SetFiledAsync(deadline.Id, !deadline.IsFiled);
 
     public void Dispose()
     {
