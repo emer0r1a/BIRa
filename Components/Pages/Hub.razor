@@ -67,7 +67,9 @@
 @if (!Updates.Any() && !Explainers.Any())
 {
     <div class="mt-10 rounded-[1.75rem] border border-[#E2E8F0] bg-white px-6 py-16 text-center">
-        <p class="text-4xl" aria-hidden="true">🔎</p>
+        <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#EEF3F9] text-[#0F69C5]" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        </span>
         <h2 class="mt-3 text-2xl font-extrabold tracking-tight">Nothing matches yet</h2>
         <p class="mx-auto mt-1 max-w-sm text-sm text-[#5B6B7F]">Try a different word, pick another topic, or switch off the “only what affects this business” filter.</p>
         <button type="button" class="mt-6 rounded-full border border-[#E2E8F0] px-5 py-2.5 text-sm font-bold transition hover:bg-[#EEF3F9]" @onclick="ClearFilters">Clear filters</button>
@@ -104,8 +106,6 @@ else
         </section>
     }
 }
-
-<p class="mt-10 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-xs text-[#5B6B7F]">Sample content, summarized for clarity. Always check the official BIR issuance and your COR before you act.</p>
 
 <ArticleDrawer Item="openItem" AffectsYou="Workspace.HasBusiness && openItem is not null && KnowledgeCatalog.AppliesTo(openItem, Workspace.Current)" BusinessName="@Workspace.Current.Name" OnClose="Close" />
 

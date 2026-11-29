@@ -21,7 +21,9 @@
 @if (!Notifs.Items.Any() && !Notifs.ReplyItems.Any())
 {
     <div class="mt-10 rounded-[1.75rem] border border-[#E2E8F0] bg-white px-6 py-20 text-center">
-        <p class="text-5xl" aria-hidden="true">🎉</p>
+        <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#ADEE68] text-[#001F3E]" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+        </span>
         <h2 class="mt-4 text-2xl font-extrabold tracking-tight">You're all caught up</h2>
         <p class="mx-auto mt-2 max-w-sm text-sm text-[#5B6B7F]">
             No filings are overdue or due within your @Notifs.Prefs.DaysBeforeDue-day reminder window, and you have no post replies yet.
@@ -49,8 +51,8 @@ else
                 @foreach (var r in Notifs.ReplyItems)
                 {
                     <li class="flex items-start gap-4 rounded-2xl border @(r.IsRead ? "border-[#E2E8F0] bg-white opacity-75" : "border-[#0F69C5]/40 bg-[#EEF3F9]") p-5">
-                        <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full @(r.IsRead ? "bg-[#EEF3F9] text-[#5B6B7F]" : "bg-[#0F69C5] text-white") text-xs font-extrabold">
-                            💬
+                        <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full @(r.IsRead ? "bg-[#EEF3F9] text-[#5B6B7F]" : "bg-[#0F69C5] text-white")" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z" /></svg>
                         </span>
                         <div class="min-w-0 flex-1">
                             <p class="font-extrabold leading-tight">

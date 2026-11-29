@@ -39,10 +39,10 @@ public static class LandingData
 
     public static readonly List<(string Icon, string Title, string Blurb)> Audiences = new()
     {
-        ("💻", "Freelancers", "Designers, developers, VAs, writers and other online professionals."),
-        ("🧑‍🔧", "Self-employed", "Tutors, photographers, drivers and other professionals working for themselves."),
-        ("🏪", "Micro businesses", "Small shops, food stalls and home-based sellers just getting started."),
-        ("🧾", "Sole proprietors", "Owners juggling more than one registration or tax type."),
+        ("M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10H4V6zM2 18h20", "Freelancers", "Designers, developers, VAs, writers and other online professionals."),
+        ("M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9zM3 13h18", "Self-employed", "Tutors, photographers, drivers and other professionals working for themselves."),
+        ("M3 9l2-5h14l2 5M3 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0M5 11v9h14v-9M9 20v-5h6v5", "Micro businesses", "Small shops, food stalls and home-based sellers just getting started."),
+        ("M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h4", "Sole proprietors", "Owners juggling more than one registration or tax type."),
     };
 
     public static readonly List<Faq> Faqs = new()

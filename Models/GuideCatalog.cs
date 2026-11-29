@@ -12,15 +12,15 @@ public static class GuideCatalog
 
     public static readonly List<Guide> All = new()
     {
-        new() { Id = "register", Title = "Register your business", Icon = "🪪", Category = Registration, Minutes = 45,
+        new() { Id = "register", Title = "Register your business", Icon = "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6zM7 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5M14 10h4M14 14h4", Category = Registration, Minutes = 45,
                 Summary = "First-time registration, from business name to BIR registration." },
-        new() { Id = "quarterly-filing", Title = "Quarterly filing prep", Icon = "🗓️", Category = Filing, Minutes = 20, LinkedToDeadline = true,
+        new() { Id = "quarterly-filing", Title = "Quarterly filing prep", Icon = "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6zM16 2v4M8 2v4M3 10h18M9 15l2 2 4-4", Category = Filing, Minutes = 20, LinkedToDeadline = true,
                 Summary = "Get your numbers and papers ready before each quarterly return." },
-        new() { Id = "form-2307", Title = "Collect Form 2307", Icon = "🧾", Category = Filing, Minutes = 15, LinkedToDeadline = true,
+        new() { Id = "form-2307", Title = "Collect Form 2307", Icon = "M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h4", Category = Filing, Minutes = 15, LinkedToDeadline = true,
                 Summary = "Gather withholding certificates from clients so you can claim them." },
-        new() { Id = "summary-sheet", Title = "Summary sheet of sales", Icon = "📊", Category = Records, Minutes = 15, LinkedToDeadline = true,
+        new() { Id = "summary-sheet", Title = "Summary sheet of sales", Icon = "M4 20h16M7 16v-5M12 16V7M17 16v-8", Category = Records, Minutes = 15, LinkedToDeadline = true,
                 Summary = "A simple per-period list of your sales that backs up your return." },
-        new() { Id = "books-receipts", Title = "Books and receipts setup", Icon = "📒", Category = Records, Minutes = 30,
+        new() { Id = "books-receipts", Title = "Books and receipts setup", Icon = "M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5zM8 3v18M12 8h4M12 12h4", Category = Records, Minutes = 30,
                 Summary = "Set up the records the BIR expects you to keep." },
     };
 
