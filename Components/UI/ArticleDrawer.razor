@@ -1,0 +1,81 @@
+@if (Item is not null)
+{
+    var isUpdate = Item.Kind == ArticleKind.Update;
+
+    <div class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="article-title">
+        <button type="button" class="absolute inset-0 bg-[#001F3E]/50" aria-label="Close" @onclick="OnClose"></button>
+
+        <aside class="absolute right-0 top-0 flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white p-6 shadow-2xl sm:p-8">
+            <div class="flex items-center justify-between gap-3">
+                <span class="rounded-full px-3 py-1 text-xs font-bold @(isUpdate ? "bg-[#ADEE68] text-[#001F3E]" : "bg-[#DCEBFA] text-[#0A4F99]")">@(isUpdate ? "Update" : "Explainer")</span>
+                <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] text-lg transition hover:bg-[#EEF3F9]" aria-label="Close" @onclick="OnClose">✕</button>
+            </div>
+
+            <h2 id="article-title" class="mt-5 text-3xl font-extrabold leading-tight tracking-tighter">@Item.Title</h2>
+            <p class="mt-2 text-sm text-[#5B6B7F]">@(isUpdate ? $"{Item.Published} · {Item.Source}" : $"{Item.ReadMinutes} min read")</p>
+            <p class="mt-4 text-[#001F3E]">@Item.Summary</p>
+
+            @if (isUpdate)
+            {
+                <div class="mt-6 space-y-3">
+                    <div class="rounded-2xl bg-[#F6F9FC] p-4">
+                        <h3 class="text-xs font-extrabold uppercase tracking-widest text-[#5B6B7F]">What changed</h3>
+                        <p class="mt-1.5 text-sm">@Item.WhatChanged</p>
+                    </div>
+                    <div class="rounded-2xl bg-[#F6F9FC] p-4">
+                        <h3 class="text-xs font-extrabold uppercase tracking-widest text-[#5B6B7F]">Who it affects</h3>
+                        <p class="mt-1.5 text-sm">@Item.WhoItAffects</p>
+                        @if (AffectsYou)
+                        {
+                            <p class="mt-2 inline-block rounded-full bg-[#001F3E] px-2.5 py-1 text-[11px] font-bold text-white">This applies to @BusinessName</p>
+                        }
+                    </div>
+                </div>
+
+                @if (Item.WhatToDo.Length > 0)
+                {
+                    <h3 class="mt-6 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">What you can do</h3>
+                    <ul class="mt-3 space-y-2">
+                        @foreach (var step in Item.WhatToDo)
+                        {
+                            <li class="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] px-4 py-3 text-sm font-semibold">
+                                <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#ADEE68] text-xs font-extrabold" aria-hidden="true">✓</span>@step
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+            else
+            {
+                <div class="mt-6 space-y-4 text-[15px] leading-relaxed">
+                    @foreach (var paragraph in Item.Body)
+                    {
+                        <p>@paragraph</p>
+                    }
+                </div>
+            }
+
+            @if (Item.Related.Length > 0)
+            {
+                <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">Related</h3>
+                <ul class="mt-3 space-y-2">
+                    @foreach (var (label, href) in Item.Related)
+                    {
+                        <li>
+                            <a href="@href" class="flex items-center justify-between rounded-2xl bg-[#EEF3F9] px-4 py-3 text-sm font-bold transition hover:bg-[#DCEBFA]" @onclick="OnClose">@label <span aria-hidden="true">→</span></a>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <p class="mt-auto pt-8 text-xs text-[#8A9BB0]">Summary only. Check the official BIR issuance and your COR before you act. Informational aid only.</p>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public Article? Item { get; set; }
+    [Parameter] public bool AffectsYou { get; set; }
+    [Parameter] public string BusinessName { get; set; } = "";
+    [Parameter] public EventCallback OnClose { get; set; }
+}

@@ -1,0 +1,45 @@
+<button type="button"
+        class="flex h-full w-full flex-col rounded-[1.75rem] border border-[#E2E8F0] bg-white p-5 text-left transition hover:border-[#0F69C5] hover:shadow-[0_20px_40px_-28px_rgba(0,31,62,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] sm:p-6"
+        @onclick="() => OnOpen.InvokeAsync(Item)">
+    <span class="flex items-center justify-between gap-3">
+        <span class="rounded-full px-3 py-1 text-xs font-bold @(IsUpdate ? "bg-[#ADEE68] text-[#001F3E]" : "bg-[#DCEBFA] text-[#0A4F99]")">@(IsUpdate ? "Update" : "Explainer")</span>
+        <span class="text-xs text-[#5B6B7F]">@(IsUpdate ? $"{Item.Published} · {Item.Source}" : $"{Item.ReadMinutes} min read")</span>
+    </span>
+
+    <span class="mt-4 block text-xl font-extrabold leading-snug tracking-tight">@Item.Title</span>
+    <span class="mt-1.5 block text-sm text-[#5B6B7F]">@Item.Summary</span>
+
+    @if (IsUpdate)
+    {
+        <span class="mt-4 grid gap-2 sm:grid-cols-2">
+            <span class="rounded-2xl bg-[#F6F9FC] p-3 text-xs">
+                <span class="block font-extrabold uppercase tracking-wide text-[#5B6B7F]">What changed</span>
+                <span class="mt-1 line-clamp-3 block">@Item.WhatChanged</span>
+            </span>
+            <span class="rounded-2xl bg-[#F6F9FC] p-3 text-xs">
+                <span class="block font-extrabold uppercase tracking-wide text-[#5B6B7F]">Who it affects</span>
+                <span class="mt-1 line-clamp-3 block">@Item.WhoItAffects</span>
+            </span>
+        </span>
+    }
+
+    <span class="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
+        @if (AffectsYou)
+        {
+            <span class="rounded-full bg-[#001F3E] px-2.5 py-1 text-[11px] font-bold text-white">@(IsEveryone ? "Affects everyone" : "Affects you")</span>
+        }
+        @foreach (var tag in Item.Tags.Where(t => t != KnowledgeCatalog.Everyone))
+        {
+            <span class="rounded-full border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold text-[#5B6B7F]">@tag</span>
+        }
+    </span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public Article Item { get; set; } = default!;
+    [Parameter] public bool AffectsYou { get; set; }
+    [Parameter] public EventCallback<Article> OnOpen { get; set; }
+
+    private bool IsUpdate => Item.Kind == ArticleKind.Update;
+    private bool IsEveryone => Item.Tags.Contains(KnowledgeCatalog.Everyone);
+}
