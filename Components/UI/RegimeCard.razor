@@ -1,0 +1,45 @@
+<article class="flex flex-col rounded-3xl bg-white p-5 @(IsSelected ? "border-2 border-[#0F69C5]" : "border border-[#E2E8F0]") @(Item.Eligible ? "" : "opacity-70")">
+    <div class="flex items-start justify-between gap-2">
+        <h3 class="font-extrabold leading-snug">@Item.Regime</h3>
+        @if (!Item.Eligible)
+        {
+            <span class="shrink-0 rounded-full bg-[#EEF3F9] px-2.5 py-0.5 text-xs font-bold text-[#5B6B7F]">Not available</span>
+        }
+        else if (IsLowest)
+        {
+            <span class="shrink-0 rounded-full bg-[#ADEE68] px-2.5 py-0.5 text-xs font-bold text-[#001F3E]">Lowest</span>
+        }
+    </div>
+
+    <p class="mt-4 text-3xl font-extrabold leading-none tracking-tighter">@Peso.Format(Item.Total)</p>
+    <p class="mt-1 text-xs text-[#5B6B7F]">@(Gross > 0 ? $"{Peso.Percent(Item.Total / Gross)} of your gross" : "Enter your gross sales")</p>
+
+    <dl class="mt-4 space-y-1.5 text-sm">
+        <div class="flex justify-between gap-3"><dt class="text-[#5B6B7F]">Income tax</dt><dd class="font-bold">@Peso.Format(Item.IncomeTax)</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-[#5B6B7F]">Business tax</dt><dd class="font-bold">@Peso.Format(Item.BusinessTax)</dd></div>
+    </dl>
+
+    @if (!string.IsNullOrEmpty(Item.Note))
+    {
+        <p class="mt-3 text-xs text-[#5B6B7F]">@Item.Note</p>
+    }
+
+    <div class="mt-auto pt-4">
+        @if (IsSelected)
+        {
+            <span class="inline-block rounded-full bg-[#DCEBFA] px-4 py-2 text-sm font-bold text-[#0A4F99]">Your selection</span>
+        }
+        else
+        {
+            <button type="button" class="rounded-full border border-[#E2E8F0] px-4 py-2 text-sm font-bold transition hover:bg-[#EEF3F9] disabled:cursor-not-allowed disabled:opacity-50" disabled="@(!Item.Eligible)" @onclick="() => OnSelect.InvokeAsync(Item)">Use this regime</button>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public RegimeEstimate Item { get; set; } = default!;
+    [Parameter] public decimal Gross { get; set; }
+    [Parameter] public bool IsSelected { get; set; }
+    [Parameter] public bool IsLowest { get; set; }
+    [Parameter] public EventCallback<RegimeEstimate> OnSelect { get; set; }
+}

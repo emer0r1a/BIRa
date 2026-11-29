@@ -32,7 +32,10 @@
 
             @if (status == DeadlineStatus.Overdue)
             {
-                <p class="mt-3 rounded-2xl bg-[#ED3F27]/10 px-4 py-3 text-sm font-semibold text-[#B42A16]">Late filing can add a surcharge, interest and a compromise penalty. File as soon as you can. The penalty calculator is coming soon.</p>
+                <p class="mt-3 rounded-2xl bg-[#ED3F27]/10 px-4 py-3 text-sm font-semibold text-[#B42A16]">
+                    Late filing can add a surcharge, interest and a compromise penalty. File as soon as you can.
+                    <a href="/estimator?tab=penalty" class="underline underline-offset-2">Estimate the penalty</a>
+                </p>
             }
 
             <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">What you’ll need</h3>
