@@ -1,0 +1,189 @@
+@page "/hub"
+@layout DashboardLayout
+@implements IDisposable
+@inject WorkspaceState Workspace
+
+<PageTitle>Knowledge hub | BIRa</PageTitle>
+
+@* ============ HEADER ============ *@
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <h1 class="text-3xl font-extrabold leading-tight tracking-tighter sm:text-5xl">Knowledge hub</h1>
+        <p class="mt-1 max-w-xl text-[#5B6B7F]">Recent BIR updates in a few lines, plus plain-language explainers. Search, or filter by topic.</p>
+    </div>
+    <ul class="flex flex-wrap gap-2 text-xs font-bold">
+        <li class="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">For @Workspace.Current.Name</li>
+    </ul>
+</div>
+
+@* ============ SEARCH + FILTERS ============ *@
+<div class="mt-8 space-y-4">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <label class="relative block flex-1">
+            <span class="sr-only">Search the knowledge hub</span>
+            <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#8A9BB0]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <input type="search" placeholder="Search updates and explainers, e.g. “2307” or “penalty”" class="@AuthField.InputClass pl-12" @bind="search" @bind:event="oninput" />
+        </label>
+
+        <button type="button" role="switch" aria-checked="@(onlyMine ? "true" : "false")"
+                class="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 text-left text-sm font-bold transition hover:border-[#0F69C5] focus-visible:outline-2 focus-visible:outline-[#0F69C5]"
+                @onclick="() => onlyMine = !onlyMine">
+            <span class="relative h-6 w-11 shrink-0 rounded-full transition @(onlyMine ? "bg-[#0F69C5]" : "bg-[#C9D6E6]")" aria-hidden="true">
+                <span class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all @(onlyMine ? "left-[1.375rem]" : "left-0.5")"></span>
+            </span>
+            Only what affects this business
+        </button>
+    </div>
+
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
+        @foreach (var (label, value) in Kinds)
+        {
+            <button type="button"
+                    class="rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(kind == value ? "border-[#001F3E] bg-[#001F3E] text-white" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
+                    aria-pressed="@(kind == value ? "true" : "false")"
+                    @onclick="() => kind = value">
+                @label <span class="ml-1 opacity-60">@CountFor(value)</span>
+            </button>
+        }
+    </div>
+
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by topic">
+        <button type="button"
+                class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(tag is null ? "border-[#0F69C5] bg-[#DCEBFA] text-[#0A4F99]" : "border-[#E2E8F0] bg-white text-[#5B6B7F] hover:border-[#0F69C5]")"
+                aria-pressed="@(tag is null ? "true" : "false")" @onclick="() => tag = null">All topics</button>
+        @foreach (var t in KnowledgeCatalog.Tags)
+        {
+            <button type="button"
+                    class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(tag == t ? "border-[#0F69C5] bg-[#DCEBFA] text-[#0A4F99]" : "border-[#E2E8F0] bg-white text-[#5B6B7F] hover:border-[#0F69C5]")"
+                    aria-pressed="@(tag == t ? "true" : "false")" @onclick="() => tag = t">@t</button>
+        }
+    </div>
+</div>
+
+@* ============ RESULTS ============ *@
+@if (!Updates.Any() && !Explainers.Any())
+{
+    <div class="mt-10 rounded-[1.75rem] border border-[#E2E8F0] bg-white px-6 py-16 text-center">
+        <p class="text-4xl" aria-hidden="true">🔎</p>
+        <h2 class="mt-3 text-2xl font-extrabold tracking-tight">Nothing matches yet</h2>
+        <p class="mx-auto mt-1 max-w-sm text-sm text-[#5B6B7F]">Try a different word, pick another topic, or switch off the “only what affects this business” filter.</p>
+        <button type="button" class="mt-6 rounded-full border border-[#E2E8F0] px-5 py-2.5 text-sm font-bold transition hover:bg-[#EEF3F9]" @onclick="ClearFilters">Clear filters</button>
+    </div>
+}
+else
+{
+    @if (Updates.Any())
+    {
+        <section class="mt-10" aria-labelledby="updates-heading">
+            <div class="flex items-end justify-between gap-3">
+                <h2 id="updates-heading" class="text-2xl font-extrabold tracking-tight sm:text-3xl">Latest updates</h2>
+                <p class="text-sm text-[#5B6B7F]">What changed and who it affects</p>
+            </div>
+            <ul class="mt-5 grid gap-5 md:grid-cols-2">
+                @foreach (var a in Updates)
+                {
+                    <li><ArticleCard Item="a" AffectsYou="KnowledgeCatalog.AppliesTo(a, Workspace.Current)" OnOpen="Open" /></li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Explainers.Any())
+    {
+        <section class="mt-12" aria-labelledby="explainers-heading">
+            <h2 id="explainers-heading" class="text-2xl font-extrabold tracking-tight sm:text-3xl">Explainers</h2>
+            <ul class="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                @foreach (var a in Explainers)
+                {
+                    <li><ArticleCard Item="a" AffectsYou="KnowledgeCatalog.AppliesTo(a, Workspace.Current)" OnOpen="Open" /></li>
+                }
+            </ul>
+        </section>
+    }
+}
+
+<p class="mt-10 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-xs text-[#5B6B7F]">Sample content, summarized for clarity. Always check the official BIR issuance and your COR before you act.</p>
+
+<ArticleDrawer Item="openItem" AffectsYou="openItem is not null && KnowledgeCatalog.AppliesTo(openItem, Workspace.Current)" BusinessName="@Workspace.Current.Name" OnClose="Close" />
+
+@code {
+    /// <summary>Open the hub on one topic: /hub?tag=Penalties</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "tag")] public string? TagParam { get; set; }
+
+    /// <summary>Open one item directly: /hub?article=reading-your-cor</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "article")] public string? ArticleParam { get; set; }
+
+    private string search = "";
+    private ArticleKind? kind;
+    private string? tag;
+    private bool onlyMine;
+    private Article? openItem;
+    private string? appliedTag;
+    private string? appliedArticle;
+
+    private static readonly (string Label, ArticleKind? Value)[] Kinds =
+    {
+        ("All", null),
+        ("Updates", ArticleKind.Update),
+        ("Explainers", ArticleKind.Explainer),
+    };
+
+    private IEnumerable<Article> Filtered => KnowledgeCatalog.All
+        .Where(a => kind is null || a.Kind == kind)
+        .Where(a => tag is null || a.Tags.Contains(tag))
+        .Where(a => !onlyMine || KnowledgeCatalog.AppliesTo(a, Workspace.Current))
+        .Where(Matches);
+
+    private List<Article> Updates => Filtered.Where(a => a.Kind == ArticleKind.Update).ToList();
+
+    private List<Article> Explainers => Filtered.Where(a => a.Kind == ArticleKind.Explainer).ToList();
+
+    private int CountFor(ArticleKind? value) => KnowledgeCatalog.All.Count(a => value is null || a.Kind == value);
+
+    private bool Matches(Article a)
+    {
+        var q = search.Trim();
+        if (q.Length == 0) return true;
+
+        bool Has(string? text) => text?.Contains(q, StringComparison.OrdinalIgnoreCase) == true;
+
+        return Has(a.Title) || Has(a.Summary) || Has(a.Source) || Has(a.WhatChanged) || Has(a.WhoItAffects)
+            || a.Tags.Any(Has) || a.WhatToDo.Any(Has) || a.Body.Any(Has);
+    }
+
+    protected override void OnInitialized() => Workspace.Changed += OnWorkspaceChanged;
+
+    protected override void OnParametersSet()
+    {
+        // Apply ?tag=... and ?article=... once each, so later clicks aren't overridden.
+        if (TagParam != appliedTag)
+        {
+            appliedTag = TagParam;
+            if (TagParam is not null && KnowledgeCatalog.Tags.Contains(TagParam)) tag = TagParam;
+        }
+
+        if (ArticleParam != appliedArticle)
+        {
+            appliedArticle = ArticleParam;
+            if (KnowledgeCatalog.Find(ArticleParam) is { } article) openItem = article;
+        }
+    }
+
+    private void OnWorkspaceChanged() => InvokeAsync(StateHasChanged);
+
+    private void Open(Article article) => openItem = article;
+
+    private void Close() => openItem = null;
+
+    private void ClearFilters()
+    {
+        search = "";
+        kind = null;
+        tag = null;
+        onlyMine = false;
+    }
+
+    public void Dispose() => Workspace.Changed -= OnWorkspaceChanged;
+}
