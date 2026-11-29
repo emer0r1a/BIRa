@@ -56,7 +56,7 @@
                                 }
                                 else
                                 {
-                                    <span class="font-extrabold text-[#001F3E]">@(reply.Author == CurrentUser ? "You" : reply.Author)</span>
+                                    <span class="font-extrabold text-[#001F3E]">@(reply.UserId == CurrentUserId ? "You" : reply.Author)</span>
                                 }
                                 <span>· @ForumCatalog.TimeAgo(reply.Posted, DateTime.Now)</span>
                                 @if (reply.IsVerified)
@@ -96,7 +96,7 @@
 
 @code {
     [Parameter] public ForumThread? Item { get; set; }
-    [Parameter] public string CurrentUser { get; set; } = "";
+    [Parameter] public string? CurrentUserId { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<string> OnReply { get; set; }
     [Parameter] public EventCallback<ForumReply> OnAccept { get; set; }
@@ -104,7 +104,7 @@
     private string replyText = "";
     private int? lastThreadId;
 
-    private bool IsYours => Item is not null && Item.Author == CurrentUser;
+    private bool IsYours => Item is not null && Item.UserId == CurrentUserId;
 
     private List<(string Label, string Href)> Links => Item is null
         ? new()

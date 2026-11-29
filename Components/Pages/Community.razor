@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject WorkspaceState Workspace
 @inject CommunityState Forum
+@inject AuthState Session
 
 <PageTitle>Community | BIRa</PageTitle>
 
@@ -26,6 +27,31 @@
     </div>
 }
 
+@if (Forum.ErrorMessage is not null)
+{
+    <div class="mt-6 flex items-start justify-between gap-4 rounded-2xl bg-[#ED3F27]/10 px-5 py-3.5 text-sm font-semibold text-[#B42A16]" role="alert">
+        <p>@Forum.ErrorMessage</p>
+        <button type="button" class="shrink-0 font-bold underline-offset-2 hover:underline" @onclick="Forum.DismissError">Dismiss</button>
+    </div>
+}
+
+@if (!Forum.IsLoaded)
+{
+    <div class="mt-8 rounded-[1.75rem] border border-[#E2E8F0] bg-white px-6 py-16 text-center">
+        @if (Forum.LoadFailed)
+        {
+            <h2 class="text-2xl font-extrabold tracking-tight">We couldn’t load the community</h2>
+            <p class="mx-auto mt-1 max-w-sm text-sm text-[#5B6B7F]">Check your connection and try again.</p>
+            <button type="button" class="mt-6 rounded-full bg-[#0F69C5] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110" @onclick="() => Forum.LoadAsync(force: true)">Try again</button>
+        }
+        else
+        {
+            <p class="font-bold text-[#5B6B7F]">Loading the community...</p>
+        }
+    </div>
+}
+else
+{
 <div class="mt-8 grid gap-6 xl:grid-cols-[1fr_320px]">
 
     @* ============ THREAD LIST ============ *@
@@ -87,7 +113,7 @@
             <ul class="mt-6 space-y-4">
                 @foreach (var thread in Visible)
                 {
-                    <li><ThreadCard Item="thread" IsYours="thread.Author == Workspace.UserName" HasVoted="Forum.HasVoted(thread.Id)" OnOpen="Open" OnVote="Vote" /></li>
+                    <li><ThreadCard Item="thread" IsYours="thread.UserId == Session.UserId" HasVoted="Forum.HasVoted(thread.Id)" OnOpen="Open" OnVote="Vote" /></li>
                 }
             </ul>
         }
@@ -115,9 +141,10 @@
         </section>
     </aside>
 </div>
+}
 
 <ThreadComposer Open="composerOpen" Context="@ContextText" OnClose="() => composerOpen = false" OnPost="PostAsync" />
-<ThreadDrawer Item="OpenThread" CurrentUser="@Workspace.UserName" OnClose="Close" OnReply="ReplyAsync" OnAccept="AcceptAsync" />
+<ThreadDrawer Item="OpenThread" CurrentUserId="@Session.UserId" OnClose="Close" OnReply="ReplyAsync" OnAccept="AcceptAsync" />
 
 @code {
     /// <summary>Open the forum on one scenario: /community?tag=Late%20filing</summary>
@@ -152,7 +179,7 @@
         "Be kind. Everyone here is learning.",
     };
 
-    private string ContextText => $"{Workspace.Current.Regime} · {Workspace.Current.TaxType}";
+    private string ContextText => Workspace.HasBusiness ? $"{Workspace.Current.Regime} · {Workspace.Current.TaxType}" : "";
 
     private ForumThread? OpenThread => Forum.Find(openId);
 
@@ -186,10 +213,12 @@
         return Has(t.Title) || Has(t.Body) || t.Tags.Any(Has) || t.Replies.Any(r => Has(r.Body));
     }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         Workspace.Changed += OnChanged;
         Forum.Changed += OnChanged;
+
+        await Forum.LoadAsync();
     }
 
     protected override void OnParametersSet()
@@ -209,7 +238,7 @@
 
     private void Close() => openId = null;
 
-    private void Vote(ForumThread thread) => Forum.ToggleVote(thread.Id);
+    private Task Vote(ForumThread thread) => Forum.ToggleVoteAsync(thread.Id);
 
     private void ClearFilters()
     {
@@ -218,26 +247,25 @@
         tag = null;
     }
 
-    private Task PostAsync(ThreadFormModel form)
+    private async Task PostAsync(ThreadFormModel form)
     {
-        Forum.AddThread(form, Workspace.UserName, ContextText);
+        var thread = await Forum.AddThreadAsync(form, ContextText);
+        if (thread is null) return; // the banner at the top explains what went wrong
+
         composerOpen = false;
         ClearFilters();
         sort = "newest";
         notice = "Question posted. It’s at the top of the list, and people can reply from here on.";
-        return Task.CompletedTask;
     }
 
-    private Task ReplyAsync(string text)
+    private async Task ReplyAsync(string text)
     {
-        if (openId is { } id) Forum.AddReply(id, text, Workspace.UserName);
-        return Task.CompletedTask;
+        if (openId is { } id) await Forum.AddReplyAsync(id, text);
     }
 
-    private Task AcceptAsync(ForumReply reply)
+    private async Task AcceptAsync(ForumReply reply)
     {
-        if (openId is { } id) Forum.ToggleAccepted(id, reply.Id);
-        return Task.CompletedTask;
+        if (openId is { } id) await Forum.ToggleAcceptedAsync(id, reply.Id);
     }
 
     public void Dispose()

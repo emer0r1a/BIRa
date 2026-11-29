@@ -40,10 +40,13 @@
                     <ValidationMessage For="() => model.Body" class="mt-1.5 block text-xs font-semibold text-[#ED3F27]" />
                 </AuthField>
 
-                <label class="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#F6F9FC] p-4 text-sm">
-                    <InputCheckbox class="mt-0.5 h-5 w-5 shrink-0 accent-[#0F69C5]" @bind-Value="model.IncludeContext" />
-                    <span><span class="font-bold">Include my business setup.</span> <span class="text-[#5B6B7F]">Shares your regime and tax type (@Context) so answers fit your situation. Your name and TIN stay private.</span></span>
-                </label>
+                @if (!string.IsNullOrEmpty(Context))
+                {
+                    <label class="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#F6F9FC] p-4 text-sm">
+                        <InputCheckbox class="mt-0.5 h-5 w-5 shrink-0 accent-[#0F69C5]" @bind-Value="model.IncludeContext" />
+                        <span><span class="font-bold">Include my business setup.</span> <span class="text-[#5B6B7F]">Shares your regime and tax type (@Context) so answers fit your situation. Your name and TIN stay private.</span></span>
+                    </label>
+                }
 
                 <div class="mt-auto space-y-3 pt-2">
                     <AuthSubmit Text="Post question" />
