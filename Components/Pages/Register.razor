@@ -65,7 +65,11 @@ else
         <div>
             <label class="flex cursor-pointer items-start gap-3 text-sm">
                 <InputCheckbox class="mt-0.5 h-5 w-5 shrink-0 accent-[#0F69C5]" @bind-Value="model.AcceptTerms" />
-                <span>I understand BIRa is an informational aid, and I’ll verify deadlines and tax types against my official BIR Form 2303 COR.</span>
+                <span>
+                    I agree to the <a href="/terms" target="_blank" class="font-bold text-[#0F69C5] hover:underline">Terms of Service</a>
+                    and <a href="/privacy" target="_blank" class="font-bold text-[#0F69C5] hover:underline">Privacy Policy</a>,
+                    and I understand BIRa is an informational aid — I’ll verify deadlines and tax types against my official BIR Form 2303 COR.
+                </span>
             </label>
             <ValidationMessage For="() => model.AcceptTerms" class="mt-1.5 block text-xs font-semibold text-[#ED3F27]" />
         </div>

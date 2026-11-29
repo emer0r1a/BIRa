@@ -1,0 +1,104 @@
+@page "/privacy"
+@layout AuthLayout
+@inject AuthState Session
+
+<PageTitle>Privacy Policy | BIRa</PageTitle>
+
+<div class="max-w-2xl">
+    <h1 class="text-3xl font-extrabold leading-tight tracking-tighter">Privacy Policy</h1>
+    <p class="mt-2 text-sm text-[#5B6B7F]">Effective date: November 29, 2026 · Governed by RA 10173 (Philippine Data Privacy Act of 2012)</p>
+
+    <div class="prose mt-8 space-y-6 text-sm leading-relaxed text-[#334155]">
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">1. Who we are</h2>
+            <p>BIRa is operated by the BIRa team (the "Company", "we", "us", or "our"). We are a
+               personal information controller under Republic Act No. 10173 (the Data Privacy Act of 2012).</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">2. What personal data we collect</h2>
+            <ul class="ml-4 list-disc space-y-1">
+                <li><strong>Account information:</strong> full name, email address, account type (e.g., freelancer)</li>
+                <li><strong>Business information:</strong> business name, tax type, tax regime, RDO code and name</li>
+                <li><strong>Filing data:</strong> deadline due dates, filing statuses, checklist progress</li>
+                <li><strong>Community content:</strong> forum questions and replies you post</li>
+                <li><strong>Usage data:</strong> pages visited, features used (collected by our hosting provider)</li>
+            </ul>
+            <p class="mt-2">We do <strong>not</strong> collect your Tax Identification Number (TIN), bank details, or government-issued IDs.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">3. Why we collect it (purpose)</h2>
+            <ul class="ml-4 list-disc space-y-1">
+                <li>To provide the BIRa service: generate your compliance calendar, checklists, and estimates</li>
+                <li>To run the community forum</li>
+                <li>To send in-app deadline reminders (and email reminders, when you opt in)</li>
+                <li>To improve the platform and fix issues</li>
+                <li>To comply with our legal obligations</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">4. Legal basis</h2>
+            <p>We process your data on the basis of your consent (at registration) and the performance
+               of a contract (providing the service you signed up for).</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">5. Who we share it with</h2>
+            <ul class="ml-4 list-disc space-y-1">
+                <li><strong>Supabase, Inc.</strong> — our database and authentication provider. Data is stored on servers in
+                    their cloud infrastructure. See <a href="https://supabase.com/privacy" class="text-[#0F69C5] underline-offset-2 hover:underline">supabase.com/privacy</a>.</li>
+            </ul>
+            <p class="mt-2">We do not sell your data to anyone.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">6. How long we keep it</h2>
+            <p>We keep your data for as long as your account is active. When you delete your account,
+               we permanently delete your personal data within 30 days, except where we are required
+               by law to keep certain records.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">7. Your rights under the Data Privacy Act</h2>
+            <p>As a data subject, you have the right to:</p>
+            <ul class="ml-4 list-disc space-y-1">
+                <li><strong>Access</strong> — request a copy of your personal data</li>
+                <li><strong>Correction</strong> — have inaccurate data corrected (you can do most of this in Account Settings)</li>
+                <li><strong>Erasure</strong> — delete your account and all associated data (via Account Settings → Delete account)</li>
+                <li><strong>Portability</strong> — receive your data in a machine-readable format on request</li>
+                <li><strong>Object</strong> — object to processing based on legitimate interest</li>
+                <li><strong>Withdraw consent</strong> — close your account at any time</li>
+            </ul>
+            <p class="mt-2">To exercise any right, email us at <strong>privacy@bira.app</strong>. We will respond within 15 business days.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">8. Security</h2>
+            <p>Passwords are hashed and never stored in plain text. All data is transmitted over HTTPS.
+               Access to your data within BIRa is restricted to your account through row-level security
+               policies in our database.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">9. Complaints</h2>
+            <p>If you believe we have handled your personal data improperly, you may file a complaint
+               with the <strong>National Privacy Commission (NPC)</strong> of the Philippines at
+               <a href="https://www.privacy.gov.ph" class="text-[#0F69C5] underline-offset-2 hover:underline">privacy.gov.ph</a>.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">10. Changes to this policy</h2>
+            <p>We may update this policy from time to time. We will notify you by posting the new version
+               here and updating the effective date. Material changes will also be announced in-app.</p>
+        </section>
+
+    </div>
+
+    <p class="mt-10 text-center text-sm text-[#5B6B7F]">
+        Read our <a href="/terms" class="font-bold text-[#0F69C5] hover:underline">Terms of Service</a> too. ·
+        <a href="@(Session.IsSignedIn ? "/dashboard" : "/register")" class="font-bold text-[#0F69C5] hover:underline">@(Session.IsSignedIn ? "Back to dashboard" : "Back to sign up")</a>
+    </p>
+</div>

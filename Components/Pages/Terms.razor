@@ -1,0 +1,83 @@
+@page "/terms"
+@layout AuthLayout
+@inject AuthState Session
+
+<PageTitle>Terms of Service | BIRa</PageTitle>
+
+<div class="max-w-2xl">
+    <h1 class="text-3xl font-extrabold leading-tight tracking-tighter">Terms of Service</h1>
+    <p class="mt-2 text-sm text-[#5B6B7F]">Effective date: November 29, 2026</p>
+
+    <div class="prose mt-8 space-y-6 text-sm leading-relaxed text-[#334155]">
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">1. What BIRa is</h2>
+            <p>BIRa is an informational tool that helps Philippine freelancers and small-business owners
+               keep track of BIR filing deadlines, understand basic tax concepts, and prepare documents.
+               It is <strong>not a law firm, accounting firm, or tax consultant</strong>. Nothing on this
+               platform is legal or professional tax advice.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">2. Verify everything with the BIR</h2>
+            <p>Deadlines, form numbers, and tax rules change. Always confirm the information in BIRa
+               against your official Certificate of Registration (Form 2303) and current BIR issuances
+               before you act. BIRa is not liable for penalties, surcharges, or losses that result from
+               acting on information shown in the app without independent verification.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">3. Your account</h2>
+            <p>You must be at least 18 years old to create an account. You are responsible for keeping
+               your password secure and for all activity that happens under your account. Tell us
+               immediately if you believe your account has been compromised.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">4. Community conduct</h2>
+            <p>The community forum is for sharing real experiences about Philippine tax compliance.
+               Do not post personal identification numbers (TIN, government IDs), spam, misinformation,
+               or anything that harasses or demeans other users. We may remove content that violates
+               these rules and suspend or delete accounts that repeatedly do so.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">5. Prohibited uses</h2>
+            <p>You may not use BIRa to: (a) provide tax advice to third parties for a fee without the
+               appropriate professional licence; (b) attempt to gain unauthorised access to other users'
+               data; (c) scrape, reverse-engineer, or reproduce the platform's content commercially.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">6. Intellectual property</h2>
+            <p>BIRa and its content (excluding public BIR forms and regulations) are owned by the
+               BIRa team. You may use the app for your own compliance purposes but may not copy or
+               redistribute the platform's design, code, or written guides.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">7. Limitation of liability</h2>
+            <p>To the maximum extent permitted by Philippine law, BIRa is provided "as is" without
+               warranty of any kind. We are not liable for indirect, incidental, or consequential damages
+               arising from your use of the platform.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">8. Changes to these terms</h2>
+            <p>We may update these terms. When we do, we'll post the new version here and update
+               the effective date. Continuing to use BIRa after a change means you accept the
+               updated terms.</p>
+        </section>
+
+        <section>
+            <h2 class="text-base font-extrabold text-[#001F3E]">9. Governing law</h2>
+            <p>These terms are governed by the laws of the Republic of the Philippines.</p>
+        </section>
+
+    </div>
+
+    <p class="mt-10 text-center text-sm text-[#5B6B7F]">
+        Read our <a href="/privacy" class="font-bold text-[#0F69C5] hover:underline">Privacy Policy</a> too. ·
+        <a href="@(Session.IsSignedIn ? "/dashboard" : "/register")" class="font-bold text-[#0F69C5] hover:underline">@(Session.IsSignedIn ? "Back to dashboard" : "Back to sign up")</a>
+    </p>
+</div>
