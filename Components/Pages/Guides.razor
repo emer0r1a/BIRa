@@ -123,6 +123,7 @@
 
 @code {
     /// <summary>Lets other pages link to a guide: /guides?guide=quarterly-filing</summary>
+    [Parameter]
     [SupplyParameterFromQuery(Name = "guide")] public string? GuideParam { get; set; }
 
     private string selectedId = "quarterly-filing";

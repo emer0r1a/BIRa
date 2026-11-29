@@ -88,6 +88,7 @@
 
 @code {
     /// <summary>Lets other pages link here with the add form already open: /businesses?add=true</summary>
+    [Parameter]
     [SupplyParameterFromQuery(Name = "add")] public bool AddRequested { get; set; }
 
     private bool drawerOpen;
