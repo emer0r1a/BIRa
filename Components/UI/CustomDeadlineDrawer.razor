@@ -1,0 +1,96 @@
+@if (Open)
+{
+    <div class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="custom-deadline-title">
+        <button type="button" class="absolute inset-0 bg-[#001F3E]/50" aria-label="Close" @onclick="OnClose"></button>
+
+        <aside class="absolute right-0 top-0 flex h-full w-full max-w-md flex-col overflow-y-auto bg-white p-6 shadow-2xl sm:p-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 id="custom-deadline-title" class="text-3xl font-extrabold leading-tight tracking-tighter">Add custom deadline</h2>
+                    <p class="mt-1 text-sm text-[#5B6B7F]">Track a local permit, RDO appointment, or extra filing. Weekends and holidays adjust automatically.</p>
+                </div>
+                <button type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#E2E8F0] text-lg transition hover:bg-[#EEF3F9]" aria-label="Close" @onclick="OnClose">✕</button>
+            </div>
+
+            <div class="mt-6 flex flex-1 flex-col gap-5">
+                @if (error is not null)
+                {
+                    <p class="rounded-2xl bg-[#ED3F27]/10 px-4 py-3 text-sm font-semibold text-[#B42A16]" role="alert">@error</p>
+                }
+
+                <AuthField Label="Title" InputId="cd-title">
+                    <input id="cd-title" type="text" placeholder="e.g. Barangay clearance renewal" class="@AuthField.InputClass" @bind="title" />
+                </AuthField>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <AuthField Label="Form or label" InputId="cd-code">
+                        <input id="cd-code" type="text" placeholder="e.g. Custom / 0605" class="@AuthField.InputClass" @bind="formCode" />
+                    </AuthField>
+                    <AuthField Label="Period" InputId="cd-period">
+                        <input id="cd-period" type="text" placeholder="e.g. 2026 / Q4" class="@AuthField.InputClass" @bind="period" />
+                    </AuthField>
+                </div>
+
+                <AuthField Label="Due date" InputId="cd-date">
+                    <InputDate id="cd-date" class="@AuthField.InputClass" @bind-Value="dueDate" />
+                </AuthField>
+
+                <AuthField Label="Notes (optional)" InputId="cd-note">
+                    <textarea id="cd-note" rows="3" placeholder="Any reminders or documents to bring..." class="@AuthField.InputClass min-h-[5rem] resize-y" @bind="note"></textarea>
+                </AuthField>
+
+                <div class="mt-auto space-y-3 pt-4">
+                    <button type="button" class="w-full rounded-full bg-gradient-to-r from-[#001F3E] to-[#0F69C5] px-6 py-3.5 font-bold text-white transition hover:brightness-110 disabled:opacity-50" disabled="@busy" @onclick="SaveAsync">
+                        @(busy ? "Saving..." : "Add deadline")
+                    </button>
+                    <button type="button" class="w-full rounded-full border border-[#E2E8F0] px-6 py-3 font-bold transition hover:bg-[#EEF3F9]" @onclick="OnClose">Cancel</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public DateOnly DefaultDate { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<(string Title, string FormCode, DateOnly DueDate, string Period, string? Note)> OnSave { get; set; }
+
+    private string title = "";
+    private string formCode = "Custom";
+    private string period = "";
+    private DateOnly dueDate;
+    private string note = "";
+    private string? error;
+    private bool busy;
+    private bool wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !wasOpen)
+        {
+            title = "";
+            formCode = "Custom";
+            period = $"{DefaultDate.Year}";
+            dueDate = DefaultDate;
+            note = "";
+            error = null;
+            busy = false;
+        }
+        wasOpen = Open;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            error = "Enter a title for this deadline.";
+            return;
+        }
+
+        busy = true;
+        error = null;
+        await OnSave.InvokeAsync((title.Trim(), formCode.Trim(), dueDate, string.IsNullOrWhiteSpace(period) ? $"{dueDate.Year}" : period.Trim(), string.IsNullOrWhiteSpace(note) ? null : note.Trim()));
+        busy = false;
+    }
+}

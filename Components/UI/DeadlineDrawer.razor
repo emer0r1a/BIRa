@@ -3,70 +3,145 @@
     var status = Item.StatusOn(Today);
 
     <div class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-        <button type="button" class="absolute inset-0 bg-[#001F3E]/50" aria-label="Close details" @onclick="OnClose"></button>
+        <button type="button" class="absolute inset-0 bg-[#001F3E]/50" aria-label="Close details" @onclick="CloseDrawer"></button>
 
         <aside class="absolute right-0 top-0 flex h-full w-full max-w-md flex-col overflow-y-auto bg-white p-6 shadow-2xl sm:p-8">
-            <div class="flex items-center justify-between">
-                <StatusBadge Status="status" />
-                <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] text-lg transition hover:bg-[#EEF3F9]" aria-label="Close" @onclick="OnClose">✕</button>
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <StatusBadge Status="status" />
+                    @if (Item.IsCustom)
+                    {
+                        <span class="rounded-full bg-[#EEF3F9] px-2.5 py-1 text-xs font-bold text-[#0A4F99]">Custom</span>
+                    }
+                </div>
+                <div class="flex items-center gap-2">
+                    @if (OnEdit.HasDelegate && !editing)
+                    {
+                        <button type="button" class="rounded-full border border-[#E2E8F0] px-3 py-1.5 text-xs font-bold transition hover:bg-[#EEF3F9]" @onclick="StartEdit">Edit</button>
+                    }
+                    <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] text-lg transition hover:bg-[#EEF3F9]" aria-label="Close" @onclick="CloseDrawer">✕</button>
+                </div>
             </div>
 
-            <h2 id="drawer-title" class="mt-5 text-3xl font-extrabold leading-tight tracking-tighter">@Item.FormCode<br />@Item.Title</h2>
-            <p class="mt-1 text-[#5B6B7F]">@Item.Period</p>
+            @if (editing)
+            {
+                <div class="mt-5 space-y-4">
+                    <h2 id="drawer-title" class="text-2xl font-extrabold tracking-tight">Edit deadline</h2>
 
-            <dl class="mt-6 grid grid-cols-2 gap-3">
-                <div class="rounded-2xl bg-[#F6F9FC] p-4">
-                    <dt class="text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Due date</dt>
-                    <dd class="mt-1 font-extrabold">@Item.DueDate.ToString("ddd, MMM d, yyyy")</dd>
+                    @if (Item.IsCustom)
+                    {
+                        <AuthField Label="Title" InputId="ed-title">
+                            <input id="ed-title" type="text" class="@AuthField.InputClass" @bind="editTitle" />
+                        </AuthField>
+                        <div class="grid grid-cols-2 gap-3">
+                            <AuthField Label="Form or label" InputId="ed-code">
+                                <input id="ed-code" type="text" class="@AuthField.InputClass" @bind="editCode" />
+                            </AuthField>
+                            <AuthField Label="Period" InputId="ed-period">
+                                <input id="ed-period" type="text" class="@AuthField.InputClass" @bind="editPeriod" />
+                            </AuthField>
+                        </div>
+                    }
+
+                    <AuthField Label="Due date" InputId="ed-date" Hint="Automatically moves off weekends and Philippine holidays.">
+                        <InputDate id="ed-date" class="@AuthField.InputClass" @bind-Value="editDate" />
+                    </AuthField>
+
+                    <AuthField Label="Personal note (optional)" InputId="ed-note">
+                        <textarea id="ed-note" rows="3" placeholder="Add a reminder or note..." class="@AuthField.InputClass min-h-[5rem] resize-y" @bind="editNote"></textarea>
+                    </AuthField>
+
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" class="flex-1 rounded-full bg-[#0F69C5] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50" disabled="@(string.IsNullOrWhiteSpace(editTitle))" @onclick="SaveEditAsync">Save changes</button>
+                        <button type="button" class="rounded-full border border-[#E2E8F0] px-5 py-3 text-sm font-bold transition hover:bg-[#EEF3F9]" @onclick="() => editing = false">Cancel</button>
+                    </div>
                 </div>
-                <div class="rounded-2xl bg-[#F6F9FC] p-4">
-                    <dt class="text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Timing</dt>
-                    <dd class="mt-1 font-extrabold">@Item.RelativeText(Today)</dd>
+            }
+            else
+            {
+                <h2 id="drawer-title" class="mt-5 text-3xl font-extrabold leading-tight tracking-tighter">@Item.FormCode<br />@Item.Title</h2>
+                <p class="mt-1 text-[#5B6B7F]">@Item.Period</p>
+
+                <dl class="mt-6 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-[#F6F9FC] p-4">
+                        <dt class="text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Due date</dt>
+                        <dd class="mt-1 font-extrabold">@Item.DueDate.ToString("ddd, MMM d, yyyy")</dd>
+                    </div>
+                    <div class="rounded-2xl bg-[#F6F9FC] p-4">
+                        <dt class="text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Timing</dt>
+                        <dd class="mt-1 font-extrabold">@Item.RelativeText(Today)</dd>
+                    </div>
+                </dl>
+
+                @if (Item.AdjustmentNote is not null)
+                {
+                    <p class="mt-3 rounded-2xl bg-[#DCEBFA] px-4 py-3 text-sm font-semibold text-[#0A4F99]">@Item.AdjustmentNote. The date shown is the next working day.</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Item.CustomNote))
+                {
+                    <div class="mt-3 rounded-2xl bg-[#F6F9FC] px-4 py-3 text-sm">
+                        <p class="text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">Note</p>
+                        <p class="mt-1 whitespace-pre-line font-semibold">@Item.CustomNote</p>
+                    </div>
+                }
+
+                @if (status == DeadlineStatus.Overdue)
+                {
+                    <p class="mt-3 rounded-2xl bg-[#ED3F27]/10 px-4 py-3 text-sm font-semibold text-[#B42A16]">
+                        Late filing can add a surcharge, interest and a compromise penalty. File as soon as you can.
+                        <a href="/estimator?tab=penalty" class="underline underline-offset-2">Estimate the penalty</a>
+                    </p>
+                }
+
+                @if (Item.Requirements.Count > 0)
+                {
+                    <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">What you’ll need</h3>
+                    <ul class="mt-3 space-y-2">
+                        @foreach (var req in Item.Requirements)
+                        {
+                            <li class="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] px-4 py-3 text-sm font-semibold">
+                                <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#ADEE68] text-xs font-extrabold" aria-hidden="true">✓</span>@req
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (Item.FormCode is "1701Q" or "2551Q" or "2550Q")
+                {
+                    <a href="/guides?guide=quarterly-filing" class="mt-4 flex items-center justify-between rounded-2xl bg-[#EEF3F9] px-4 py-3 text-sm font-bold transition hover:bg-[#DCEBFA]">
+                        Open the quarterly prep checklist <span aria-hidden="true">→</span>
+                    </a>
+                }
+
+                <p class="mt-6 text-xs text-[#8A9BB0]">Informational aid only. Verify this deadline and form against your official BIR Form 2303 COR and issuances.</p>
+
+                <div class="mt-auto space-y-3 pt-8">
+                    @if (Item.IsFiled)
+                    {
+                        <button type="button" class="w-full rounded-full border border-[#E2E8F0] px-6 py-3.5 font-bold transition hover:bg-[#EEF3F9]" @onclick="() => OnToggleFiled.InvokeAsync(Item)">Undo “filed”</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="w-full rounded-full bg-[#ADEE68] px-6 py-3.5 font-bold text-[#001F3E] transition hover:brightness-95" @onclick="() => OnToggleFiled.InvokeAsync(Item)">Mark as filed</button>
+                    }
+
+                    @if (Item.IsCustom && OnDelete.HasDelegate)
+                    {
+                        @if (!confirmDelete)
+                        {
+                            <button type="button" class="w-full rounded-full border border-[#ED3F27]/40 px-6 py-2.5 text-sm font-bold text-[#B42A16] transition hover:bg-[#ED3F27]/10" @onclick="() => confirmDelete = true">Delete custom deadline</button>
+                        }
+                        else
+                        {
+                            <div class="flex gap-2">
+                                <button type="button" class="flex-1 rounded-full bg-[#ED3F27] px-4 py-2.5 text-sm font-bold text-white" @onclick="DeleteAsync">Confirm delete</button>
+                                <button type="button" class="flex-1 rounded-full border border-[#E2E8F0] px-4 py-2.5 text-sm font-bold" @onclick="() => confirmDelete = false">Cancel</button>
+                            </div>
+                        }
+                    }
                 </div>
-            </dl>
-
-            @if (Item.AdjustmentNote is not null)
-            {
-                <p class="mt-3 rounded-2xl bg-[#DCEBFA] px-4 py-3 text-sm font-semibold text-[#0A4F99]">@Item.AdjustmentNote. The date shown is the next working day.</p>
             }
-
-            @if (status == DeadlineStatus.Overdue)
-            {
-                <p class="mt-3 rounded-2xl bg-[#ED3F27]/10 px-4 py-3 text-sm font-semibold text-[#B42A16]">
-                    Late filing can add a surcharge, interest and a compromise penalty. File as soon as you can.
-                    <a href="/estimator?tab=penalty" class="underline underline-offset-2">Estimate the penalty</a>
-                </p>
-            }
-
-            <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">What you’ll need</h3>
-            <ul class="mt-3 space-y-2">
-                @foreach (var req in Item.Requirements)
-                {
-                    <li class="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] px-4 py-3 text-sm font-semibold">
-                        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#ADEE68] text-xs font-extrabold" aria-hidden="true">✓</span>@req
-                    </li>
-                }
-            </ul>
-
-            @if (Item.FormCode is "1701Q" or "2551Q" or "2550Q")
-            {
-                <a href="/guides?guide=quarterly-filing" class="mt-4 flex items-center justify-between rounded-2xl bg-[#EEF3F9] px-4 py-3 text-sm font-bold transition hover:bg-[#DCEBFA]">
-                    Open the quarterly prep checklist <span aria-hidden="true">→</span>
-                </a>
-            }
-
-            <p class="mt-6 text-xs text-[#8A9BB0]">Informational aid only. Verify this deadline and form against your official BIR Form 2303 COR and issuances.</p>
-
-            <div class="mt-auto pt-8">
-                @if (Item.IsFiled)
-                {
-                    <button type="button" class="w-full rounded-full border border-[#E2E8F0] px-6 py-3.5 font-bold transition hover:bg-[#EEF3F9]" @onclick="() => OnToggleFiled.InvokeAsync(Item)">Undo “filed”</button>
-                }
-                else
-                {
-                    <button type="button" class="w-full rounded-full bg-[#ADEE68] px-6 py-3.5 font-bold text-[#001F3E] transition hover:brightness-95" @onclick="() => OnToggleFiled.InvokeAsync(Item)">Mark as filed</button>
-                }
-            </div>
         </aside>
     </div>
 }
@@ -76,4 +151,56 @@
     [Parameter, EditorRequired] public DateOnly Today { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<Deadline> OnToggleFiled { get; set; }
+    [Parameter] public EventCallback<(Deadline Item, string Title, string FormCode, string Period, DateOnly DueDate, string? Note)> OnEdit { get; set; }
+    [Parameter] public EventCallback<Deadline> OnDelete { get; set; }
+
+    private int? lastId;
+    private bool editing;
+    private bool confirmDelete;
+    private string editTitle = "";
+    private string editCode = "";
+    private string editPeriod = "";
+    private DateOnly editDate;
+    private string editNote = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Item?.Id != lastId)
+        {
+            lastId = Item?.Id;
+            editing = false;
+            confirmDelete = false;
+        }
+    }
+
+    private void StartEdit()
+    {
+        if (Item is null) return;
+        editTitle = Item.Title;
+        editCode = Item.FormCode;
+        editPeriod = Item.Period;
+        editDate = Item.DueDate;
+        editNote = Item.CustomNote ?? "";
+        editing = true;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (Item is null) return;
+        await OnEdit.InvokeAsync((Item, editTitle.Trim(), editCode.Trim(), editPeriod.Trim(), editDate, string.IsNullOrWhiteSpace(editNote) ? null : editNote.Trim()));
+        editing = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (Item is null) return;
+        await OnDelete.InvokeAsync(Item);
+    }
+
+    private Task CloseDrawer()
+    {
+        editing = false;
+        confirmDelete = false;
+        return OnClose.InvokeAsync();
+    }
 }

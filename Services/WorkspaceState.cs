@@ -185,6 +185,7 @@ public class WorkspaceState
                 RdoCode = form.RdoCode.Trim(),
                 RdoName = form.RdoName.Trim(),
                 AvatarColor = businesses.Count % StarterDeadlines.AvatarPalette.Length,
+                RegisteredOn = form.RegisteredOn is { } reg ? Mapping.FromDate(reg) : null,
             });
 
             var saved = inserted.Models.FirstOrDefault() ?? throw new InvalidOperationException("No row returned.");
@@ -199,8 +200,11 @@ public class WorkspaceState
                 var rows = StarterDeadlines.CreateStarterDeadlines(business, Today, 0)
                     .Select(d => ToRow(d, saved.Id))
                     .ToList();
-                var insertedDeadlines = await db.From<DeadlineRow>().Insert(rows);
-                deadlines.AddRange(insertedDeadlines.Models.Select(ToDeadline));
+                if (rows.Count > 0)
+                {
+                    var insertedDeadlines = await db.From<DeadlineRow>().Insert(rows);
+                    deadlines.AddRange(insertedDeadlines.Models.Select(ToDeadline));
+                }
             }
             catch (Exception)
             {
@@ -225,6 +229,7 @@ public class WorkspaceState
 
         try
         {
+            object? registeredOn = form.RegisteredOn is { } reg ? Mapping.FromDate(reg) : null;
             await db.From<BusinessRow>()
                 .Where(x => x.Id == businessId)
                 .Set(x => x.Name, form.Name.Trim())
@@ -233,6 +238,7 @@ public class WorkspaceState
                 .Set(x => x.TaxType, form.TaxType)
                 .Set(x => x.RdoCode, form.RdoCode.Trim())
                 .Set(x => x.RdoName, form.RdoName.Trim())
+                .Set(x => x.RegisteredOn, registeredOn)
                 .Update();
         }
         catch (Exception)
@@ -241,13 +247,14 @@ public class WorkspaceState
             return false;
         }
 
-        var taxTypeChanged = business.TaxType != form.TaxType;
+        var taxTypeChanged = business.TaxType != form.TaxType || business.RegisteredOn != form.RegisteredOn;
         business.Name = form.Name.Trim();
         business.Kind = form.Kind;
         business.Regime = form.Regime;
         business.TaxType = form.TaxType;
         business.RdoCode = form.RdoCode.Trim();
         business.RdoName = form.RdoName.Trim();
+        business.RegisteredOn = form.RegisteredOn;
 
         if (taxTypeChanged)
         {
@@ -263,10 +270,12 @@ public class WorkspaceState
                     deadlines.Remove(old);
                 }
 
-                var replacement = StarterDeadlines.CreateBusinessTaxDeadline(business, Today, 0);
-                if (replacement is not null)
+                var replacements = StarterDeadlines.CreateBusinessTaxDeadlines(business, Today, 0)
+                    .Select(d => ToRow(d, businessId))
+                    .ToList();
+                if (replacements.Count > 0)
                 {
-                    var inserted = await db.From<DeadlineRow>().Insert(ToRow(replacement, businessId));
+                    var inserted = await db.From<DeadlineRow>().Insert(replacements);
                     deadlines.AddRange(inserted.Models.Select(ToDeadline));
                 }
             }
@@ -278,6 +287,134 @@ public class WorkspaceState
 
         Changed?.Invoke();
         return true;
+    }
+
+    // ---------------------------------------------------------------- delete business
+
+    public async Task<bool> DeleteBusinessAsync(int businessId)
+    {
+        var business = businesses.FirstOrDefault(b => b.Id == businessId);
+        if (business is null) return false;
+
+        try
+        {
+            await db.From<BusinessRow>().Where(x => x.Id == businessId).Delete();
+            businesses.Remove(business);
+            if (current == business) current = businesses.FirstOrDefault();
+            deadlines.RemoveAll(d => d.BusinessId == businessId);
+            Changed?.Invoke();
+            return true;
+        }
+        catch
+        {
+            Fail("We couldn't delete this business. Please try again.");
+            return false;
+        }
+    }
+
+    // ---------------------------------------------------------------- custom deadlines
+
+    /// <summary>Adds a one-off custom deadline the user entered manually.</summary>
+    public async Task<Deadline?> AddCustomDeadlineAsync(int businessId, string title, string formCode, DateOnly dueDate, string period, string? note)
+    {
+        var (adjustedDate, adjustedNote) = PhCalendar.AdjustToWorkingDay(dueDate);
+        var deadline = new Deadline
+        {
+            BusinessId = businessId,
+            FormCode = string.IsNullOrWhiteSpace(formCode) ? "Custom" : formCode.Trim(),
+            Title = title.Trim(),
+            Period = period.Trim(),
+            DueDate = adjustedDate,
+            AdjustmentNote = adjustedNote,
+            IsCustom = true,
+            CustomNote = note?.Trim(),
+            Requirements = new List<string>(),
+        };
+
+        try
+        {
+            var inserted = await db.From<DeadlineRow>().Insert(ToRow(deadline, businessId));
+            var saved = inserted.Models.FirstOrDefault() ?? throw new InvalidOperationException();
+            var d = ToDeadline(saved);
+            deadlines.Add(d);
+            Changed?.Invoke();
+            return d;
+        }
+        catch
+        {
+            Fail("We couldn't save your custom deadline. Please try again.");
+            return null;
+        }
+    }
+
+    /// <summary>Updates a deadline (title, form code, period, due date, and note).</summary>
+    public async Task<bool> UpdateDeadlineAsync(int deadlineId, string title, string formCode, string period, DateOnly newDate, string? note)
+    {
+        var deadline = deadlines.FirstOrDefault(d => d.Id == deadlineId);
+        if (deadline is null) return false;
+
+        var (adjusted, adjNote) = PhCalendar.AdjustToWorkingDay(newDate);
+        var oldTitle = deadline.Title;
+        var oldCode = deadline.FormCode;
+        var oldPeriod = deadline.Period;
+        var oldDate = deadline.DueDate;
+        var oldNote = deadline.AdjustmentNote;
+        var oldCustomNote = deadline.CustomNote;
+
+        deadline.Title = title.Trim();
+        deadline.FormCode = string.IsNullOrWhiteSpace(formCode) ? "Custom" : formCode.Trim();
+        deadline.Period = period.Trim();
+        deadline.DueDate = adjusted;
+        deadline.AdjustmentNote = adjNote;
+        deadline.CustomNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        Changed?.Invoke();
+
+        try
+        {
+            object? adjNoteObj = adjNote;
+            object? customNoteObj = deadline.CustomNote;
+            await db.From<DeadlineRow>()
+                .Where(x => x.Id == deadlineId)
+                .Set(x => x.Title, deadline.Title)
+                .Set(x => x.FormCode, deadline.FormCode)
+                .Set(x => x.Period, deadline.Period)
+                .Set(x => x.DueDate, Mapping.FromDate(adjusted))
+                .Set(x => x.AdjustmentNote, adjNoteObj)
+                .Set(x => x.CustomNote, customNoteObj)
+                .Update();
+            return true;
+        }
+        catch
+        {
+            deadline.Title = oldTitle;
+            deadline.FormCode = oldCode;
+            deadline.Period = oldPeriod;
+            deadline.DueDate = oldDate;
+            deadline.AdjustmentNote = oldNote;
+            deadline.CustomNote = oldCustomNote;
+            Fail("We couldn't update the deadline. Please try again.");
+            return false;
+        }
+    }
+
+    /// <summary>Deletes a custom deadline.</summary>
+    public async Task<bool> DeleteDeadlineAsync(int deadlineId)
+    {
+        var deadline = deadlines.FirstOrDefault(d => d.Id == deadlineId);
+        if (deadline is null || !deadline.IsCustom) return false;
+
+        try
+        {
+            await db.From<DeadlineRow>().Where(x => x.Id == deadlineId).Delete();
+            deadlines.Remove(deadline);
+            Changed?.Invoke();
+            return true;
+        }
+        catch
+        {
+            Fail("We couldn't delete that deadline. Please try again.");
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- guide checklists
@@ -350,6 +487,7 @@ public class WorkspaceState
         RdoCode = r.RdoCode,
         RdoName = r.RdoName ?? "",
         AvatarClass = StarterDeadlines.AvatarPalette[Math.Abs(r.AvatarColor) % StarterDeadlines.AvatarPalette.Length],
+        RegisteredOn = r.RegisteredOn is { } ro ? DateOnly.FromDateTime(ro) : null,
     };
 
     private static Deadline ToDeadline(DeadlineRow r) => new()
@@ -364,6 +502,8 @@ public class WorkspaceState
         IsFiled = r.IsFiled,
         FiledOn = r.FiledOn is { } filedOn ? Mapping.ToDate(filedOn) : null,
         Requirements = r.Requirements ?? new List<string>(),
+        IsCustom = r.IsCustom,
+        CustomNote = r.CustomNote,
     };
 
     private static DeadlineRow ToRow(Deadline d, long businessId) => new()
@@ -377,5 +517,7 @@ public class WorkspaceState
         IsFiled = d.IsFiled,
         FiledOn = d.FiledOn is { } filedOn ? Mapping.FromDate(filedOn) : null,
         Requirements = d.Requirements,
+        IsCustom = d.IsCustom,
+        CustomNote = d.CustomNote,
     };
 }

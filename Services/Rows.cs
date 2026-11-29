@@ -37,6 +37,9 @@ public class BusinessRow : BaseModel
     [Column("avatar_color")]
     public int AvatarColor { get; set; }
 
+    [Column("registered_on")]
+    public DateTime? RegisteredOn { get; set; }
+
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
     public DateTime? CreatedAt { get; set; }
 }
@@ -73,6 +76,15 @@ public class DeadlineRow : BaseModel
 
     [Column("requirements")]
     public List<string> Requirements { get; set; } = new();
+
+    [Column("is_custom")]
+    public bool IsCustom { get; set; }
+
+    [Column("custom_note")]
+    public string? CustomNote { get; set; }
+
+    [Column("is_hidden")]
+    public bool IsHidden { get; set; }
 
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
     public DateTime? CreatedAt { get; set; }
@@ -119,6 +131,15 @@ public class ThreadRow : BaseModel
     [Column("context")]
     public string? Context { get; set; }
 
+    [Column("is_hidden", ignoreOnInsert: true, ignoreOnUpdate: true)]
+    public bool IsHidden { get; set; }
+
+    [Column("is_edited")]
+    public bool IsEdited { get; set; }
+
+    [Column("edited_at")]
+    public DateTime? EditedAt { get; set; }
+
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
     public DateTime? CreatedAt { get; set; }
 }
@@ -151,6 +172,15 @@ public class ReplyRow : BaseModel
     [Column("is_accepted", ignoreOnInsert: true, ignoreOnUpdate: true)]
     public bool IsAccepted { get; set; }
 
+    [Column("is_hidden", ignoreOnInsert: true, ignoreOnUpdate: true)]
+    public bool IsHidden { get; set; }
+
+    [Column("is_edited")]
+    public bool IsEdited { get; set; }
+
+    [Column("edited_at")]
+    public DateTime? EditedAt { get; set; }
+
     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
     public DateTime? CreatedAt { get; set; }
 }
@@ -180,6 +210,50 @@ public class ThreadStatsRow : BaseModel
 
     [Column("status")]
     public string Status { get; set; } = "Open";
+}
+
+[Table("forum_reports")]
+public class ForumReportRow : BaseModel
+{
+    [PrimaryKey("id", false)]
+    public long Id { get; set; }
+
+    [Column("reporter_id")]
+    public string ReporterId { get; set; } = "";
+
+    [Column("target_type")]
+    public string TargetType { get; set; } = "";
+
+    [Column("target_id")]
+    public long TargetId { get; set; }
+
+    [Column("reason")]
+    public string Reason { get; set; } = "";
+
+    [Column("note")]
+    public string? Note { get; set; }
+
+    [Column("resolved")]
+    public bool Resolved { get; set; }
+
+    [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
+    public DateTime? CreatedAt { get; set; }
+}
+
+[Table("notification_prefs")]
+public class NotificationPrefRow : BaseModel
+{
+    [PrimaryKey("user_id", false)]
+    public string UserId { get; set; } = "";
+
+    [Column("days_before")]
+    public int DaysBefore { get; set; } = 7;
+
+    [Column("email_enabled")]
+    public bool EmailEnabled { get; set; }
+
+    [Column("updated_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
+    public DateTime? UpdatedAt { get; set; }
 }
 
 /// Small conversion helpers shared by the state classes.
