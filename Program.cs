@@ -7,13 +7,20 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// Demo auth. Replace with a real IAuthService (e.g. Supabase) when the backend exists.
-builder.Services.AddScoped<IAuthService, MockAuthService>();
+// Supabase. Put your project URL and anon (public) key in wwwroot/appsettings.json.
+// Never put the service_role key here: it would be visible to every visitor.
+var url = builder.Configuration["Supabase:Url"]!;
+var key = builder.Configuration["Supabase:Key"]!;
+builder.Services.AddSingleton<LocalStorageSessionHandler>();
+builder.Services.AddSingleton(sp => new Supabase.Client(url, key, new Supabase.SupabaseOptions
+{
+    AutoConnectRealtime = false,
+    SessionHandler = sp.GetRequiredService<LocalStorageSessionHandler>(),
+}));
 
-// Businesses and deadlines shared by the dashboard layout and pages (sample data for now).
+builder.Services.AddScoped<AuthState>();
+builder.Services.AddScoped<IAuthService, SupabaseAuthService>();
 builder.Services.AddScoped<WorkspaceState>();
-
-// Forum threads and replies (sample data for now).
 builder.Services.AddScoped<CommunityState>();
 
 await builder.Build().RunAsync();
