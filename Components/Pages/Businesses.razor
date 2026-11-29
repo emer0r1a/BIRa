@@ -84,7 +84,7 @@
     </section>
 </div>
 
-<BusinessDrawer Open="drawerOpen" Editing="editing" OnClose="CloseDrawer" OnSave="SaveAsync" />
+<BusinessDrawer Open="drawerOpen" Editing="editing" OnClose="CloseDrawer" OnSave="SaveAsync" OnDelete="DeleteAsync" />
 
 @code {
     /// <summary>Lets other pages link here with the add form already open: /businesses?add=true</summary>
@@ -159,7 +159,7 @@
             var added = await Workspace.AddBusinessAsync(form);
             if (added is null) return; // the banner at the top explains what went wrong
 
-            notice = $"Added {added.Name}. We created starter deadlines from its tax type, so check them against your COR.";
+            notice = $"Added {added.Name}. We generated its upcoming BIR due dates from its tax type, adjusted for weekends and holidays.";
         }
         else
         {
@@ -170,6 +170,15 @@
         }
 
         drawerOpen = false;
+    }
+
+    private async Task DeleteAsync(Business business)
+    {
+        var deleted = await Workspace.DeleteBusinessAsync(business.Id);
+        if (!deleted) return;
+
+        drawerOpen = false;
+        notice = $"Deleted {business.Name} and its deadlines.";
     }
 
     public void Dispose() => Workspace.Changed -= OnWorkspaceChanged;
