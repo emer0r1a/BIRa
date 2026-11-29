@@ -1,0 +1,21 @@
+@using System.Globalization
+
+<div class="relative">
+    <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-bold text-[#5B6B7F]" aria-hidden="true">₱</span>
+    <input id="@Id" type="number" inputmode="decimal" min="0" step="any" placeholder="0"
+           class="@AuthField.InputClass pl-9"
+           value="@(Value?.ToString(CultureInfo.InvariantCulture))"
+           @oninput="OnInput" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public decimal? Value { get; set; }
+    [Parameter] public EventCallback<decimal?> ValueChanged { get; set; }
+
+    private Task OnInput(ChangeEventArgs e)
+    {
+        decimal? parsed = decimal.TryParse(e.Value?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
+        return ValueChanged.InvokeAsync(parsed);
+    }
+}
