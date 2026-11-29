@@ -25,6 +25,8 @@ public class BusinessFormModel : IValidatableObject
     [StringLength(40, ErrorMessage = "Keep this under 40 characters.")]
     public string RdoName { get; set; } = "";
 
+    public DateOnly? RegisteredOn { get; set; }
+
     public static BusinessFormModel From(Business b) => new()
     {
         Name = b.Name,
@@ -33,6 +35,7 @@ public class BusinessFormModel : IValidatableObject
         TaxType = b.TaxType,
         RdoCode = b.RdoCode,
         RdoName = b.RdoName,
+        RegisteredOn = b.RegisteredOn,
     };
 
     /// Checks that the regime and tax type go together.

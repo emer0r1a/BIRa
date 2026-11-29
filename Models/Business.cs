@@ -27,6 +27,9 @@ public class Business
     /// Tailwind size and colour utilities for this business's avatar.
     public string AvatarClass { get; set; } = "bg-[#ADEE68] text-[#001F3E]";
 
+    /// The date the business was registered with the BIR (from Form 2303). Used to generate real due dates.
+    public DateOnly? RegisteredOn { get; set; }
+
     public Business Clone() => (Business)MemberwiseClone();
 
     /// Stands in for "no business yet" so pages never have to handle null.
