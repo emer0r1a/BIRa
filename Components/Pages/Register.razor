@@ -1,6 +1,8 @@
 @page "/register"
 @layout AuthLayout
 @inject IAuthService Auth
+@inject NavigationManager Nav
+@inject AuthState Session
 
 <PageTitle>Create your account | BIRa</PageTitle>
 
@@ -8,7 +10,7 @@
 {
     <AuthNotice Title="Check your inbox" Icon="✉️">
         <ChildContent>
-        We sent a verification link to <span class="font-bold text-[#001F3E]">@model.Email</span>. Open it to finish setting up your account. This is a demo, so no email was actually sent.
+        We sent a verification link to <span class="font-bold text-[#001F3E]">@model.Email</span>. Open it to finish setting up your account.
         </ChildContent>
         <Actions>
             <a href="/login" class="block rounded-full bg-[#0F69C5] px-6 py-3 font-bold text-white transition hover:brightness-110">Go to log in</a>
@@ -78,6 +80,12 @@ else
 }
 
 @code {
+    protected override void OnInitialized()
+    {
+        // Already logged in? Skip straight to the app.
+        if (Session.IsSignedIn) Nav.NavigateTo("/dashboard", replace: true);
+    }
+
     private readonly RegisterModel model = new();
     private bool busy;
     private bool done;
@@ -91,7 +99,8 @@ else
         var result = await Auth.RegisterAsync(model);
 
         busy = false;
-        if (result.Succeeded) done = true;
+        if (result.Succeeded && result.SignedIn) Nav.NavigateTo("/dashboard");
+        else if (result.Succeeded) done = true;
         else error = result.Error ?? "We couldn’t create your account. Please try again.";
     }
 }

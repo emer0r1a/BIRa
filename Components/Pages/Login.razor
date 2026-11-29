@@ -2,6 +2,7 @@
 @layout AuthLayout
 @inject IAuthService Auth
 @inject NavigationManager Nav
+@inject AuthState Session
 
 <PageTitle>Log in | BIRa</PageTitle>
 
@@ -44,6 +45,12 @@
 </p>
 
 @code {
+    protected override void OnInitialized()
+    {
+        // Already logged in? Skip straight to the app.
+        if (Session.IsSignedIn) Nav.NavigateTo("/dashboard", replace: true);
+    }
+
     private readonly LoginModel model = new();
     private bool busy;
     private string? error;
