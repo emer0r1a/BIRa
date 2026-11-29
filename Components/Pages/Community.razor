@@ -1,0 +1,248 @@
+@page "/community"
+@layout DashboardLayout
+@implements IDisposable
+@inject WorkspaceState Workspace
+@inject CommunityState Forum
+
+<PageTitle>Community | BIRa</PageTitle>
+
+@* ============ HEADER ============ *@
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <h1 class="text-3xl font-extrabold leading-tight tracking-tighter sm:text-5xl">Community</h1>
+        <p class="mt-1 max-w-xl text-[#5B6B7F]">Real situations, answered by other taxpayers. Find a scenario like yours, or ask your own.</p>
+    </div>
+    <button type="button" class="inline-flex w-fit items-center gap-3 rounded-full bg-gradient-to-r from-[#001F3E] to-[#0F69C5] py-1.5 pl-5 pr-1.5 text-sm font-bold text-white transition hover:brightness-110" @onclick="() => composerOpen = true">
+        Ask about your situation
+        <span class="grid h-8 w-8 place-items-center rounded-full bg-[#ADEE68] text-lg font-extrabold text-[#001F3E]" aria-hidden="true">+</span>
+    </button>
+</div>
+
+@if (notice is not null)
+{
+    <div class="mt-6 flex items-start justify-between gap-4 rounded-2xl bg-[#ADEE68] px-5 py-3.5 text-sm font-semibold text-[#001F3E]" role="status">
+        <p>@notice</p>
+        <button type="button" class="shrink-0 font-bold underline-offset-2 hover:underline" @onclick="() => notice = null">Dismiss</button>
+    </div>
+}
+
+<div class="mt-8 grid gap-6 xl:grid-cols-[1fr_320px]">
+
+    @* ============ THREAD LIST ============ *@
+    <div class="min-w-0">
+        <div class="space-y-4">
+            <div class="flex flex-col gap-3 sm:flex-row">
+                <label class="relative block flex-1">
+                    <span class="sr-only">Search threads</span>
+                    <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#8A9BB0]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                    <input type="search" placeholder="Search questions, e.g. “2307” or “late”" class="@AuthField.InputClass pl-12" @bind="search" @bind:event="oninput" />
+                </label>
+                <label class="block">
+                    <span class="sr-only">Sort threads</span>
+                    <select class="@AuthField.InputClass sm:w-48" @bind="sort">
+                        <option value="newest">Newest</option>
+                        <option value="helpful">Most helpful</option>
+                        <option value="replies">Most replies</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+                @foreach (var (label, value) in Statuses)
+                {
+                    <button type="button"
+                            class="rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(status == value ? "border-[#001F3E] bg-[#001F3E] text-white" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
+                            aria-pressed="@(status == value ? "true" : "false")"
+                            @onclick="() => status = value">@label <span class="ml-1 opacity-60">@CountStatus(value)</span></button>
+                }
+            </div>
+
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by scenario">
+                <button type="button"
+                        class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(tag is null ? "border-[#0F69C5] bg-[#DCEBFA] text-[#0A4F99]" : "border-[#E2E8F0] bg-white text-[#5B6B7F] hover:border-[#0F69C5]")"
+                        aria-pressed="@(tag is null ? "true" : "false")" @onclick="() => tag = null">All scenarios</button>
+                @foreach (var t in ForumCatalog.Tags)
+                {
+                    <button type="button"
+                            class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F69C5] @(tag == t ? "border-[#0F69C5] bg-[#DCEBFA] text-[#0A4F99]" : "border-[#E2E8F0] bg-white text-[#5B6B7F] hover:border-[#0F69C5]")"
+                            aria-pressed="@(tag == t ? "true" : "false")" @onclick="() => tag = t">@t</button>
+                }
+            </div>
+        </div>
+
+        @if (Visible.Count == 0)
+        {
+            <div class="mt-6 rounded-[1.75rem] border border-[#E2E8F0] bg-white px-6 py-16 text-center">
+                <p class="text-4xl" aria-hidden="true">💬</p>
+                <h2 class="mt-3 text-2xl font-extrabold tracking-tight">No threads match</h2>
+                <p class="mx-auto mt-1 max-w-sm text-sm text-[#5B6B7F]">Try different words or another scenario. Or be the first to ask about it.</p>
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    <button type="button" class="rounded-full border border-[#E2E8F0] px-5 py-2.5 text-sm font-bold transition hover:bg-[#EEF3F9]" @onclick="ClearFilters">Clear filters</button>
+                    <button type="button" class="rounded-full bg-[#0F69C5] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110" @onclick="() => composerOpen = true">Ask a question</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <ul class="mt-6 space-y-4">
+                @foreach (var thread in Visible)
+                {
+                    <li><ThreadCard Item="thread" IsYours="thread.Author == Workspace.UserName" HasVoted="Forum.HasVoted(thread.Id)" OnOpen="Open" OnVote="Vote" /></li>
+                }
+            </ul>
+        }
+    </div>
+
+    @* ============ SIDEBAR ============ *@
+    <aside class="space-y-5 xl:sticky xl:top-6 xl:self-start" aria-label="About the community">
+        <section class="rounded-[1.75rem] bg-[#ADEE68] p-6 text-[#001F3E]">
+            <h2 class="text-xl font-extrabold tracking-tight">Community guidelines</h2>
+            <ul class="mt-3 space-y-2.5 text-sm">
+                @foreach (var rule in Guidelines)
+                {
+                    <li class="flex items-start gap-2.5"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#001F3E] text-[10px] font-extrabold text-white" aria-hidden="true">✓</span>@rule</li>
+                }
+            </ul>
+        </section>
+
+        <section class="rounded-[1.75rem] border border-[#E2E8F0] bg-white p-6">
+            <h2 class="text-xl font-extrabold tracking-tight">What the marks mean</h2>
+            <ul class="mt-3 space-y-3 text-sm text-[#5B6B7F]">
+                <li><ThreadStatusBadge Status="ThreadStatus.Verified" /><p class="mt-1">An answer checked against official guidance.</p></li>
+                <li><ThreadStatusBadge Status="ThreadStatus.Solved" /><p class="mt-1">The person who asked chose an answer.</p></li>
+                <li><ThreadStatusBadge Status="ThreadStatus.Open" /><p class="mt-1">Still waiting for a good answer.</p></li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+<ThreadComposer Open="composerOpen" Context="@ContextText" OnClose="() => composerOpen = false" OnPost="PostAsync" />
+<ThreadDrawer Item="OpenThread" CurrentUser="@Workspace.UserName" OnClose="Close" OnReply="ReplyAsync" OnAccept="AcceptAsync" />
+
+@code {
+    /// <summary>Open the forum on one scenario: /community?tag=Late%20filing</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "tag")] public string? TagParam { get; set; }
+
+    /// <summary>Open the question form: /community?ask=true</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "ask")] public bool AskParam { get; set; }
+
+    private string search = "";
+    private ThreadStatus? status;
+    private string? tag;
+    private string sort = "newest";
+    private bool composerOpen;
+    private int? openId;
+    private string? notice;
+    private string? appliedTag;
+
+    private static readonly (string Label, ThreadStatus? Value)[] Statuses =
+    {
+        ("All", null),
+        ("Open", ThreadStatus.Open),
+        ("Solved", ThreadStatus.Solved),
+        ("Verified", ThreadStatus.Verified),
+    };
+
+    private static readonly string[] Guidelines =
+    {
+        "Describe your situation, not your identity. Leave out your TIN and ID numbers.",
+        "Answers come from the community. Verify with your RDO before you act.",
+        "Be kind. Everyone here is learning.",
+    };
+
+    private string ContextText => $"{Workspace.Current.Regime} · {Workspace.Current.TaxType}";
+
+    private ForumThread? OpenThread => Forum.Find(openId);
+
+    private List<ForumThread> Visible
+    {
+        get
+        {
+            var list = Forum.Threads
+                .Where(t => status is null || t.Status == status)
+                .Where(t => tag is null || t.Tags.Contains(tag))
+                .Where(Matches);
+
+            return (sort switch
+            {
+                "helpful" => list.OrderByDescending(t => t.Votes).ThenByDescending(t => t.Posted),
+                "replies" => list.OrderByDescending(t => t.Replies.Count).ThenByDescending(t => t.Posted),
+                _ => list.OrderByDescending(t => t.Posted),
+            }).ToList();
+        }
+    }
+
+    private int CountStatus(ThreadStatus? value) => Forum.Threads.Count(t => value is null || t.Status == value);
+
+    private bool Matches(ForumThread t)
+    {
+        var q = search.Trim();
+        if (q.Length == 0) return true;
+
+        bool Has(string? text) => text?.Contains(q, StringComparison.OrdinalIgnoreCase) == true;
+
+        return Has(t.Title) || Has(t.Body) || t.Tags.Any(Has) || t.Replies.Any(r => Has(r.Body));
+    }
+
+    protected override void OnInitialized()
+    {
+        Workspace.Changed += OnChanged;
+        Forum.Changed += OnChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (TagParam != appliedTag)
+        {
+            appliedTag = TagParam;
+            if (TagParam is not null && ForumCatalog.Tags.Contains(TagParam)) tag = TagParam;
+        }
+
+        if (AskParam) composerOpen = true;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void Open(ForumThread thread) => openId = thread.Id;
+
+    private void Close() => openId = null;
+
+    private void Vote(ForumThread thread) => Forum.ToggleVote(thread.Id);
+
+    private void ClearFilters()
+    {
+        search = "";
+        status = null;
+        tag = null;
+    }
+
+    private Task PostAsync(ThreadFormModel form)
+    {
+        Forum.AddThread(form, Workspace.UserName, ContextText);
+        composerOpen = false;
+        ClearFilters();
+        sort = "newest";
+        notice = "Question posted. It’s at the top of the list, and people can reply from here on.";
+        return Task.CompletedTask;
+    }
+
+    private Task ReplyAsync(string text)
+    {
+        if (openId is { } id) Forum.AddReply(id, text, Workspace.UserName);
+        return Task.CompletedTask;
+    }
+
+    private Task AcceptAsync(ForumReply reply)
+    {
+        if (openId is { } id) Forum.ToggleAccepted(id, reply.Id);
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        Workspace.Changed -= OnChanged;
+        Forum.Changed -= OnChanged;
+    }
+}

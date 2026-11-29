@@ -1,0 +1,131 @@
+@if (Item is not null)
+{
+    <div class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="thread-drawer-title">
+        <button type="button" class="absolute inset-0 bg-[#001F3E]/50" aria-label="Close" @onclick="OnClose"></button>
+
+        <aside class="absolute right-0 top-0 flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-white p-6 shadow-2xl sm:p-8">
+            <div class="flex items-center justify-between gap-3">
+                <ThreadStatusBadge Status="Item.Status" />
+                <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] text-lg transition hover:bg-[#EEF3F9]" aria-label="Close" @onclick="OnClose">✕</button>
+            </div>
+
+            <h2 id="thread-drawer-title" class="mt-5 text-3xl font-extrabold leading-tight tracking-tighter">@Item.Title</h2>
+
+            <p class="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#5B6B7F]">
+                <Avatar Name="@Item.Author" Class="h-7 w-7 text-[10px] bg-[#DCEBFA] text-[#0A4F99]" />
+                <span><span class="font-bold text-[#001F3E]">@(IsYours ? "You" : Item.Author)</span> · @ForumCatalog.TimeAgo(Item.Posted, DateTime.Now)</span>
+                @foreach (var tag in Item.Tags)
+                {
+                    <span class="rounded-full border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold">@tag</span>
+                }
+            </p>
+
+            @if (!string.IsNullOrEmpty(Item.Context))
+            {
+                <p class="mt-3 w-fit rounded-full bg-[#EEF3F9] px-3 py-1.5 text-xs font-bold">Their setup: @Item.Context</p>
+            }
+
+            <p class="mt-5 whitespace-pre-line text-[15px] leading-relaxed">@Item.Body</p>
+
+            @if (Links.Count > 0)
+            {
+                <ul class="mt-5 flex flex-wrap gap-2 text-xs" aria-label="Related guides">
+                    @foreach (var (label, href) in Links)
+                    {
+                        <li><a href="@href" class="inline-flex items-center gap-1 rounded-full bg-[#EEF3F9] px-3 py-1.5 font-bold text-[#0A4F99] transition hover:bg-[#DCEBFA]" @onclick="OnClose">@label <span aria-hidden="true">→</span></a></li>
+                    }
+                </ul>
+            }
+
+            <h3 class="mt-8 text-sm font-extrabold uppercase tracking-widest text-[#5B6B7F]">@Item.Replies.Count @(Item.Replies.Count == 1 ? "reply" : "replies")</h3>
+
+            @if (Item.Replies.Count == 0)
+            {
+                <p class="mt-3 rounded-2xl bg-[#F6F9FC] px-4 py-6 text-center text-sm text-[#5B6B7F]">No replies yet. Be the first to share what worked for you.</p>
+            }
+            else
+            {
+                <ul class="mt-3 space-y-3">
+                    @foreach (var reply in Item.Replies.OrderByDescending(r => r.IsVerified).ThenByDescending(r => r.IsAccepted).ThenBy(r => r.Posted))
+                    {
+                        <li class="rounded-2xl border p-4 @(reply.IsVerified ? "border-[#001F3E] bg-[#F6F9FC]" : reply.IsAccepted ? "border-[#ADEE68] bg-[#F4FCE8]" : "border-[#E2E8F0] bg-white")">
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-[#5B6B7F]">
+                                @if (reply.Role == "Helper")
+                                {
+                                    <span class="rounded-full bg-[#1FBCCF]/25 px-2 py-0.5 font-bold text-[#0A6672]">BIRa helper</span>
+                                }
+                                else
+                                {
+                                    <span class="font-extrabold text-[#001F3E]">@(reply.Author == CurrentUser ? "You" : reply.Author)</span>
+                                }
+                                <span>· @ForumCatalog.TimeAgo(reply.Posted, DateTime.Now)</span>
+                                @if (reply.IsVerified)
+                                {
+                                    <span class="ml-auto rounded-full bg-[#001F3E] px-2.5 py-0.5 font-bold text-white">✓ Verified answer</span>
+                                }
+                                else if (reply.IsAccepted)
+                                {
+                                    <span class="ml-auto rounded-full bg-[#ADEE68] px-2.5 py-0.5 font-bold text-[#001F3E]">✓ Accepted answer</span>
+                                }
+                            </div>
+                            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed">@reply.Body</p>
+
+                            @if (IsYours && !reply.IsVerified)
+                            {
+                                <button type="button" class="mt-3 text-xs font-bold text-[#0F69C5] hover:underline" @onclick="() => OnAccept.InvokeAsync(reply)">@(reply.IsAccepted ? "Remove accepted mark" : "Mark as the answer")</button>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            <div class="mt-6 rounded-2xl bg-[#F6F9FC] p-4">
+                <label for="reply-text" class="text-sm font-bold">Add a reply</label>
+                <textarea id="reply-text" rows="3" placeholder="Share what you know. Please don’t include personal IDs."
+                          class="@AuthField.InputClass mt-2 min-h-[6rem] resize-y" @bind="replyText" @bind:event="oninput"></textarea>
+                <div class="mt-3 flex items-center justify-between gap-3">
+                    <p class="text-xs text-[#5B6B7F]">Answers come from the community, so verify with your RDO.</p>
+                    <button type="button" class="shrink-0 rounded-full bg-[#0F69C5] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50" disabled="@(replyText.Trim().Length < 5)" @onclick="PostReplyAsync">Post reply</button>
+                </div>
+            </div>
+
+            <p class="mt-auto pt-8 text-xs text-[#8A9BB0]">Informational aid only. Verify deadlines and tax types against your official BIR Form 2303 COR and issuances.</p>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public ForumThread? Item { get; set; }
+    [Parameter] public string CurrentUser { get; set; } = "";
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnReply { get; set; }
+    [Parameter] public EventCallback<ForumReply> OnAccept { get; set; }
+
+    private string replyText = "";
+    private int? lastThreadId;
+
+    private bool IsYours => Item is not null && Item.Author == CurrentUser;
+
+    private List<(string Label, string Href)> Links => Item is null
+        ? new()
+        : ForumCatalog.SuggestedLinks(Item.Tags).ToList();
+
+    protected override void OnParametersSet()
+    {
+        // A different thread means a fresh reply box.
+        if (Item?.Id != lastThreadId)
+        {
+            lastThreadId = Item?.Id;
+            replyText = "";
+        }
+    }
+
+    private async Task PostReplyAsync()
+    {
+        var text = replyText.Trim();
+        if (text.Length < 5) return;
+
+        await OnReply.InvokeAsync(text);
+        replyText = "";
+    }
+}
