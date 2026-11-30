@@ -45,9 +45,13 @@
                         <div class="mt-1.5 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="regime-label">
                             @foreach (var option in BusinessOptions.Regimes)
                             {
-                                <button type="button" role="radio" aria-checked="@(regime == option ? "true" : "false")"
-                                        class="rounded-2xl border px-3 py-3 text-left text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#0F69C5] @(regime == option ? "border-[#001F3E] bg-[#001F3E] text-white" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
-                                        @onclick="() => regime = option">@option</button>
+                                var unavailable = option == BusinessOptions.Flat8 && !Flat8Eligible;
+                                <button type="button" role="radio"
+                                        disabled="@unavailable"
+                                        aria-checked="@(regime == option ? "true" : "false")"
+                                        title="@(unavailable ? Flat8Estimate.Note : null)"
+                                        class="rounded-2xl border px-3 py-3 text-left text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#0F69C5] @(regime == option ? "border-[#001F3E] bg-[#001F3E] text-white" : unavailable ? "cursor-not-allowed border-[#E2E8F0] bg-[#F6F9FC] text-[#8A9BB0] opacity-60" : "border-[#E2E8F0] bg-white hover:border-[#0F69C5]")"
+                                        @onclick="() => SelectRegime(option)">@option</button>
                             }
                         </div>
                     </div>
@@ -68,7 +72,7 @@
                     }
 
                     <AuthField Label="Business tax" InputId="est-taxtype" Hint="Check your COR. The 8% option replaces percentage tax.">
-                        <select id="est-taxtype" class="@AuthField.InputClass" @bind="taxType">
+                        <select id="est-taxtype" class="@AuthField.InputClass" value="@taxType" @onchange="OnTaxTypeChanged">
                             @foreach (var t in BusinessOptions.TaxTypes)
                             {
                                 <option value="@t">@t</option>
@@ -100,7 +104,7 @@
                 }
 
                 <dl class="mt-6 space-y-3 text-sm">
-                    <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Income tax (@regime)</dt><dd class="font-bold">@Peso.Format(Selected.IncomeTax)</dd></div>
+                    <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Income tax (@EffectiveRegime)</dt><dd class="font-bold">@Peso.Format(Selected.IncomeTax)</dd></div>
                     <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">@Selected.BusinessTaxLabel</dt><dd class="font-bold">@Peso.Format(Selected.BusinessTax)</dd></div>
                     <div class="flex justify-between gap-4 border-t border-white/15 pt-3"><dt class="text-[#A9BBD1]">Less payments and credits</dt><dd class="font-bold">−@Peso.Format(Credits)</dd></div>
                     <div class="flex justify-between gap-4 border-t border-white/15 pt-3 text-base"><dt class="font-extrabold">Balance to pay</dt><dd class="font-extrabold text-[#ADEE68]">@Peso.Format(Balance)</dd></div>
@@ -117,17 +121,160 @@
 
         @* ---- compare regimes ---- *@
         <div class="mt-10">
-            <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Compare your options</h2>
-            <p class="mt-1 text-[#5B6B7F]">Same numbers, each regime side by side. Income tax and business tax are both included.</p>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">What-if regime comparison</h2>
+                    <p class="mt-1 text-[#5B6B7F]">Same numbers, each regime side by side — including income tax, business tax, and breakeven points.</p>
+                </div>
+                @if (regime != BusinessOptions.GraduatedItemized)
+                {
+                    <div class="w-full sm:w-64">
+                        <label for="est-whatif-exp" class="block text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">What-if deductible expenses</label>
+                        <div class="mt-1">
+                            <MoneyField Id="est-whatif-exp" @bind-Value="expenses" />
+                        </div>
+                    </div>
+                }
+            </div>
 
             <div class="mt-5 grid gap-4 md:grid-cols-3">
                 @foreach (var item in Comparison)
                 {
-                    <RegimeCard Item="item" Gross="Gross" IsSelected="item.Regime == regime" IsLowest="item == Lowest" OnSelect="PickRegime" />
+                    <RegimeCard Item="item" Gross="Gross" IsSelected="item.Regime == EffectiveRegime" IsLowest="item == Lowest" OnSelect="PickRegime" />
                 }
             </div>
 
-            @if (Lowest is not null && Lowest.Regime != regime && Selected.Total - Lowest.Total > 0)
+            @if (Gross > 0)
+            {
+                <div class="mt-5 overflow-hidden rounded-[1.75rem] border border-[#E2E8F0] bg-white">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="border-b border-[#E2E8F0] bg-[#F6F9FC] text-xs font-bold uppercase tracking-wide text-[#5B6B7F]">
+                                <tr>
+                                    <th class="px-5 py-3.5">Breakdown</th>
+                                    @foreach (var item in Comparison)
+                                    {
+                                        <th class="px-5 py-3.5">
+                                            <span class="font-extrabold text-[#001F3E]">@item.Regime</span>
+                                            @if (item == Lowest && item.Eligible)
+                                            {
+                                                <span class="ml-1.5 rounded-full bg-[#ADEE68] px-2 py-0.5 text-[10px] font-extrabold text-[#001F3E]">Lowest</span>
+                                            }
+                                            else if (!item.Eligible)
+                                            {
+                                                <span class="ml-1.5 rounded-full bg-[#EEF3F9] px-2 py-0.5 text-[10px] font-bold text-[#5B6B7F]">Ineligible</span>
+                                            }
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#E2E8F0]">
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold text-[#5B6B7F]">Deduction / allowance</td>
+                                    @foreach (var item in Comparison)
+                                    {
+                                        <td class="px-5 py-3 font-semibold">@DeductionText(item.Regime)</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold text-[#5B6B7F]">Taxable income base</td>
+                                    @foreach (var item in Comparison)
+                                    {
+                                        <td class="px-5 py-3 font-semibold">@Peso.Format(TaxableBase(item.Regime))</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold text-[#5B6B7F]">Income tax</td>
+                                    @foreach (var item in Comparison)
+                                    {
+                                        <td class="px-5 py-3 font-semibold">@Peso.Format(item.IncomeTax)</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold text-[#5B6B7F]">Business tax</td>
+                                    @foreach (var item in Comparison)
+                                    {
+                                        <td class="px-5 py-3 font-semibold">@Peso.Format(item.BusinessTax)</td>
+                                    }
+                                </tr>
+                                <tr class="bg-[#F6F9FC]">
+                                    <td class="px-5 py-3.5 font-extrabold">Total estimated tax</td>
+                                    @foreach (var item in Comparison)
+                                    {
+                                        <td class="px-5 py-3.5 font-extrabold">
+                                            <span>@Peso.Format(item.Total)</span>
+                                            <span class="ml-1.5 text-xs font-semibold text-[#5B6B7F]">(@Peso.Percent(item.Total / Gross))</span>
+                                        </td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <div class="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                        <p class="text-xs font-extrabold uppercase tracking-widest text-[#0F69C5]">8% vs. Graduated + OSD</p>
+                        @if (!Flat8Estimate.Eligible)
+                        {
+                            <p class="mt-1.5 text-sm text-[#5B6B7F]">@Flat8Estimate.Note</p>
+                        }
+                        else
+                        {
+                            var diff = GraduatedOsdEstimate.Total - Flat8Estimate.Total;
+                            @if (diff > 0)
+                            {
+                                <p class="mt-1.5 text-sm">
+                                    At @Peso.Format(Gross) gross, <span class="font-extrabold">8% flat saves @Peso.Format(diff)</span> compared to Graduated + OSD (40%).
+                                </p>
+                            }
+                            else if (diff < 0)
+                            {
+                                <p class="mt-1.5 text-sm">
+                                    At @Peso.Format(Gross) gross, <span class="font-extrabold">Graduated + OSD saves @Peso.Format(-diff)</span> compared to 8% flat.
+                                </p>
+                            }
+                            else
+                            {
+                                <p class="mt-1.5 text-sm font-semibold">Both regimes come out even at @Peso.Format(Gross) gross.</p>
+                            }
+
+                            @if (OsdCrossoverGross is { } cross)
+                            {
+                                <p class="mt-2 text-xs text-[#5B6B7F]">
+                                    Breakeven point: <span class="font-bold text-[#001F3E]">@Peso.Format(cross)</span> gross receipts — below this, Graduated + OSD is lower; above this (up to ₱3,000,000), 8% flat is lower.
+                                </p>
+                            }
+                        }
+                    </div>
+
+                    <div class="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                        <p class="text-xs font-extrabold uppercase tracking-widest text-[#0F69C5]">8% vs. Graduated + Itemized</p>
+                        @if (!Flat8Estimate.Eligible)
+                        {
+                            <p class="mt-1.5 text-sm text-[#5B6B7F]">Since 8% isn’t available here, compare Graduated + OSD (40% = @Peso.Format(Gross * TaxRules.OsdRate)) against your actual receipted expenses (@Peso.Format(Expenses)).</p>
+                        }
+                        else if (ItemizedBreakevenExpenses is { } be)
+                        {
+                            <p class="mt-1.5 text-sm">
+                                At @Peso.Format(Gross) gross, Graduated + Itemized only beats 8% if your receipted expenses exceed
+                                <span class="font-extrabold">@Peso.Format(be) (@Peso.Percent(be / Gross) of gross)</span>.
+                            </p>
+                            <p class="mt-2 text-xs text-[#5B6B7F]">
+                                Your current expenses: <span class="font-bold text-[#001F3E]">@Peso.Format(Expenses) (@Peso.Percent(Expenses / Gross))</span>.
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="mt-1.5 text-sm">
+                                At @Peso.Format(Gross) gross, <span class="font-extrabold">8% flat beats Graduated + Itemized even at 100% expenses</span> because the 3% percentage tax (@Peso.Format(Gross * TaxRules.PercentageTaxRate)) alone exceeds 8% income tax (@Peso.Format(Flat8Estimate.Total)).
+                            </p>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Lowest is not null && Lowest.Regime != EffectiveRegime && Selected.Total - Lowest.Total > 0)
             {
                 <p class="mt-4 rounded-2xl bg-[#ADEE68] px-5 py-3 text-sm font-semibold text-[#001F3E]">
                     <span class="font-extrabold">@Lowest.Regime</span> comes out about @Peso.Format(Selected.Total - Lowest.Total) lower than your current selection on these numbers.
@@ -282,11 +429,35 @@ else
     private string classChoice = "";
 
     private decimal Gross => gross ?? 0m;
+    private decimal Expenses => expenses ?? 0m;
     private decimal Credits => credits ?? 0m;
+    private bool Flat8Eligible => taxType != BusinessOptions.Vat && Gross <= TaxRules.Flat8GrossCeiling;
 
-    private RegimeEstimate Selected => TaxCalculator.Estimate(regime, Gross, expenses ?? 0m, mixedIncome, taxType, inputVat ?? 0m);
+    private RegimeEstimate Selected => TaxCalculator.Estimate(EffectiveRegime, Gross, Expenses, mixedIncome, taxType, inputVat ?? 0m);
 
-    private IReadOnlyList<RegimeEstimate> Comparison => TaxCalculator.Compare(Gross, expenses ?? 0m, mixedIncome, taxType, inputVat ?? 0m);
+    private string EffectiveRegime => (regime == BusinessOptions.Flat8 && !Flat8Eligible) ? BusinessOptions.GraduatedOsd : regime;
+
+    private IReadOnlyList<RegimeEstimate> Comparison => TaxCalculator.Compare(Gross, Expenses, mixedIncome, taxType, inputVat ?? 0m);
+
+    private RegimeEstimate Flat8Estimate => Comparison.First(c => c.Regime == BusinessOptions.Flat8);
+    private RegimeEstimate GraduatedOsdEstimate => Comparison.First(c => c.Regime == BusinessOptions.GraduatedOsd);
+
+    private decimal? ItemizedBreakevenExpenses => TaxCalculator.ExpenseBreakevenForItemized(Gross, mixedIncome, taxType, inputVat ?? 0m);
+    private decimal? OsdCrossoverGross => TaxCalculator.OsdVsFlat8CrossoverGross(mixedIncome, taxType, inputVat ?? 0m);
+
+    private string DeductionText(string r) => r switch
+    {
+        BusinessOptions.Flat8 => mixedIncome ? "₱0 (mixed income)" : Peso.Format(Math.Min(Gross, TaxRules.Flat8Allowance)),
+        BusinessOptions.GraduatedOsd => $"{Peso.Format(Gross * TaxRules.OsdRate)} (40% OSD)",
+        _ => Peso.Format(Math.Min(Gross, Expenses)),
+    };
+
+    private decimal TaxableBase(string r) => r switch
+    {
+        BusinessOptions.Flat8 => Math.Max(0m, Gross - (mixedIncome ? 0m : TaxRules.Flat8Allowance)),
+        BusinessOptions.GraduatedOsd => Math.Max(0m, Gross * (1m - TaxRules.OsdRate)),
+        _ => Math.Max(0m, Gross - Expenses),
+    };
 
     private RegimeEstimate? Lowest => Comparison.Where(c => c.Eligible).OrderBy(c => c.Total).FirstOrDefault();
 
@@ -348,7 +519,26 @@ else
     {
         regime = Workspace.Current.Regime;
         taxType = Workspace.Current.TaxType;
+        if (regime == BusinessOptions.Flat8 && !Flat8Eligible)
+        {
+            regime = BusinessOptions.GraduatedOsd;
+        }
         dueDate = NextDeadline?.DueDate ?? Workspace.Today;
+    }
+
+    private void SelectRegime(string option)
+    {
+        if (option == BusinessOptions.Flat8 && !Flat8Eligible) return;
+        regime = option;
+    }
+
+    private void OnTaxTypeChanged(ChangeEventArgs e)
+    {
+        taxType = e.Value?.ToString() ?? BusinessOptions.IncomeTaxOnly;
+        if (regime == BusinessOptions.Flat8 && !Flat8Eligible)
+        {
+            regime = BusinessOptions.GraduatedOsd;
+        }
     }
 
     private void OnWorkspaceChanged()

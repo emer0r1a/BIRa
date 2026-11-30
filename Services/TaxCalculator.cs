@@ -54,6 +54,67 @@ public static class TaxCalculator
     public static IReadOnlyList<RegimeEstimate> Compare(decimal gross, decimal expenses, bool mixedIncome, string taxType, decimal inputVat) =>
         BusinessOptions.Regimes.Select(r => Estimate(r, gross, expenses, mixedIncome, taxType, inputVat)).ToList();
 
+    /// <summary>
+    /// At a given gross, returns the deductible expense amount where Graduated + Itemized
+    /// matches the 8% flat option's total tax, or null if 8% is ineligible or always lower.
+    /// </summary>
+    public static decimal? ExpenseBreakevenForItemized(decimal gross, bool mixedIncome, string taxType, decimal inputVat)
+    {
+        gross = Math.Max(0m, gross);
+        if (gross <= 0m) return null;
+
+        var flat8 = Estimate(BusinessOptions.Flat8, gross, 0m, mixedIncome, taxType, inputVat);
+        if (!flat8.Eligible) return null;
+
+        var itemizedAtZero = Estimate(BusinessOptions.GraduatedItemized, gross, 0m, mixedIncome, taxType, inputVat);
+        if (itemizedAtZero.Total <= flat8.Total) return 0m;
+
+        var itemizedAtFull = Estimate(BusinessOptions.GraduatedItemized, gross, gross, mixedIncome, taxType, inputVat);
+        if (itemizedAtFull.Total > flat8.Total) return null;
+
+        decimal lo = 0m, hi = gross;
+        for (var i = 0; i < 40; i++)
+        {
+            var mid = (lo + hi) / 2m;
+            var est = Estimate(BusinessOptions.GraduatedItemized, gross, mid, mixedIncome, taxType, inputVat);
+            if (est.Total > flat8.Total) lo = mid;
+            else hi = mid;
+        }
+        return Math.Round((lo + hi) / 2m, 0);
+    }
+
+    /// <summary>
+    /// Finds the gross receipts crossover above ₱450k (or full range for mixed income) where 8%
+    /// becomes cheaper than Graduated + OSD, or null if one always wins within the ₱3M ceiling.
+    /// </summary>
+    public static decimal? OsdVsFlat8CrossoverGross(bool mixedIncome, string taxType, decimal inputVat)
+    {
+        if (taxType == BusinessOptions.Vat) return null;
+
+        // For mixed income, Graduated+OSD starts cheaper (has ₱250k bracket) and 8% catches up.
+        // For pure self-employed, 8% starts cheaper, dips briefly around ₱400k-₱437.5k, then wins above ~₱437.5k.
+        decimal lo = mixedIncome ? 250_000m : 416_667m;
+        decimal hi = TaxRules.Flat8GrossCeiling;
+
+        var lowOsd = Estimate(BusinessOptions.GraduatedOsd, lo, 0m, mixedIncome, taxType, inputVat).Total;
+        var lowFlat = Estimate(BusinessOptions.Flat8, lo, 0m, mixedIncome, taxType, inputVat).Total;
+        var highOsd = Estimate(BusinessOptions.GraduatedOsd, hi, 0m, mixedIncome, taxType, inputVat).Total;
+        var highFlat = Estimate(BusinessOptions.Flat8, hi, 0m, mixedIncome, taxType, inputVat).Total;
+
+        // Look for crossover where Flat8 transitions from >= Osd to < Osd
+        if (lowFlat < lowOsd || highFlat >= highOsd) return null;
+
+        for (var i = 0; i < 40; i++)
+        {
+            var mid = (lo + hi) / 2m;
+            var osd = Estimate(BusinessOptions.GraduatedOsd, mid, 0m, mixedIncome, taxType, inputVat).Total;
+            var flat = Estimate(BusinessOptions.Flat8, mid, 0m, mixedIncome, taxType, inputVat).Total;
+            if (flat >= osd) lo = mid;
+            else hi = mid;
+        }
+        return Math.Round((lo + hi) / 2m, 0);
+    }
+
     private static (decimal Amount, string Label, string? Note) BusinessTax(decimal gross, string taxType, decimal inputVat)
     {
         if (taxType == BusinessOptions.Vat)
