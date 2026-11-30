@@ -239,3 +239,20 @@ DROP TRIGGER IF EXISTS trg_prevent_admin_escalation ON profiles;
 CREATE TRIGGER trg_prevent_admin_escalation
   BEFORE UPDATE ON profiles
   FOR EACH ROW EXECUTE FUNCTION prevent_admin_self_escalation();
+
+-- ── 17. Table, sequence, and RPC grants for authenticated users
+GRANT SELECT, INSERT, UPDATE ON TABLE forum_threads TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE forum_replies TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE businesses TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE deadlines TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE forum_reports TO authenticated;
+GRANT USAGE, SELECT ON SEQUENCE forum_reports_id_seq TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE notification_prefs TO authenticated;
+
+GRANT EXECUTE ON FUNCTION verify_reply(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION unverify_reply(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION set_thread_hidden(bigint, boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION set_reply_hidden(bigint, boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION delete_thread(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION delete_reply(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION resolve_report(bigint) TO authenticated;
