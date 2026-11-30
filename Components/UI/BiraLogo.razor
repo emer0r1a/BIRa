@@ -1,18 +1,77 @@
-<svg viewBox="0 0 32 32" class="@Class" aria-hidden="true">
-    <defs>
-        <linearGradient id="biraLogoGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#1FBCCF" />
-            <stop offset="0.55" stop-color="#0F69C5" />
-            <stop offset="1" stop-color="#ADEE68" />
-        </linearGradient>
-    </defs>
-    <circle cx="16" cy="16" r="16" fill="url(#biraLogoGrad)" />
-    <circle cx="16" cy="16" r="6.5" fill="@InnerColor" />
-</svg>
+@if (ShowWordmark)
+{
+    <span class="inline-flex items-center gap-2">
+        <svg viewBox="112 88 224 376" class="@Class" aria-hidden="true">
+            <defs>
+                <mask id="@maskId" maskUnits="userSpaceOnUse" x="100" y="80" width="260" height="400">
+                    <rect x="100" y="80" width="260" height="400" fill="#fff" />
+                    <circle cx="222" cy="180" r="30" fill="#000" />
+                    <polyline points="184,360 214,392 274,318" fill="none" stroke="#000" stroke-width="33" stroke-linecap="round" stroke-linejoin="round" />
+                </mask>
+                <linearGradient id="@lightGradId" x1="0" y1="0" x2="0.55" y2="1">
+                    <stop offset="0" stop-color="#0F69C5" />
+                    <stop offset="1" stop-color="#1FBCCF" />
+                </linearGradient>
+                <linearGradient id="@darkGradId" x1="0" y1="0" x2="0.55" y2="1">
+                    <stop offset="0" stop-color="#ADEE68" />
+                    <stop offset="1" stop-color="#1FBCCF" />
+                </linearGradient>
+            </defs>
+            @if (DarkSurface)
+            {
+                <path d="@MarkPath" fill="url(#@darkGradId)" mask="url(#@maskId)" />
+            }
+            else
+            {
+                <path class="bira-mark-light" d="@MarkPath" fill="url(#@lightGradId)" mask="url(#@maskId)" />
+                <path class="bira-mark-dark" d="@MarkPath" fill="url(#@darkGradId)" mask="url(#@maskId)" />
+            }
+        </svg>
+        <span class="@WordmarkClass font-extrabold tracking-tighter leading-none">
+            <span class="@(DarkSurface ? "text-white" : "text-[#001F3E]")">BIR</span><span class="@(DarkSurface ? "text-[#ADEE68]" : "bira-wordmark-a text-[#0F69C5]")">a</span>
+        </span>
+    </span>
+}
+else
+{
+    <svg viewBox="112 88 224 376" class="@Class" aria-hidden="true">
+        <defs>
+            <mask id="@maskId" maskUnits="userSpaceOnUse" x="100" y="80" width="260" height="400">
+                <rect x="100" y="80" width="260" height="400" fill="#fff" />
+                <circle cx="222" cy="180" r="30" fill="#000" />
+                <polyline points="184,360 214,392 274,318" fill="none" stroke="#000" stroke-width="33" stroke-linecap="round" stroke-linejoin="round" />
+            </mask>
+            <linearGradient id="@lightGradId" x1="0" y1="0" x2="0.55" y2="1">
+                <stop offset="0" stop-color="#0F69C5" />
+                <stop offset="1" stop-color="#1FBCCF" />
+            </linearGradient>
+            <linearGradient id="@darkGradId" x1="0" y1="0" x2="0.55" y2="1">
+                <stop offset="0" stop-color="#ADEE68" />
+                <stop offset="1" stop-color="#1FBCCF" />
+            </linearGradient>
+        </defs>
+        @if (DarkSurface)
+        {
+            <path d="@MarkPath" fill="url(#@darkGradId)" mask="url(#@maskId)" />
+        }
+        else
+        {
+            <path class="bira-mark-light" d="@MarkPath" fill="url(#@lightGradId)" mask="url(#@maskId)" />
+            <path class="bira-mark-dark" d="@MarkPath" fill="url(#@darkGradId)" mask="url(#@maskId)" />
+        }
+    </svg>
+}
 
 @code {
-    [Parameter] public string Class { get; set; } = "h-8 w-8";
+    private const string MarkPath = "M144,96 H232 A84,84 0 0 1 232,264 A96,96 0 0 1 232,456 H144 A24,24 0 0 1 120,432 V120 A24,24 0 0 1 144,96 Z";
+    private readonly string uid = Guid.NewGuid().ToString("N")[..8];
+    private string maskId => $"bira-m-{uid}";
+    private string lightGradId => $"bira-gl-{uid}";
+    private string darkGradId => $"bira-gd-{uid}";
 
-    /// Colour of the centre dot. Match it to whatever the logo sits on.
-    [Parameter] public string InnerColor { get; set; } = "#F6F9FC";
+    [Parameter] public string Class { get; set; } = "h-8 w-auto";
+    [Parameter] public bool DarkSurface { get; set; }
+    [Parameter] public bool ShowWordmark { get; set; }
+    [Parameter] public string WordmarkClass { get; set; } = "text-2xl";
+    [Parameter] public string InnerColor { get; set; } = "";
 }

@@ -221,3 +221,20 @@ input.invalid:focus, select.invalid:focus {
 [data-theme="dark"] .hover\:border-\[\#0F69C5\]:hover {
     border-color: #3898F8 !important;
 }
+
+/* Adaptive BIRa logo mark & wordmark accent */
+.bira-mark-dark {
+    display: none;
+}
+
+[data-theme="dark"] .bira-mark-light {
+    display: none;
+}
+
+[data-theme="dark"] .bira-mark-dark {
+    display: inline;
+}
+
+[data-theme="dark"] .bira-wordmark-a {
+    color: #ADEE68 !important;
+}

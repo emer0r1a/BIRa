@@ -14,9 +14,8 @@
         <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#ADEE68]/70 blur-3xl" aria-hidden="true"></div>
         <div class="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-[#1FBCCF]/50 blur-3xl" aria-hidden="true"></div>
 
-        <a href="/" class="relative flex w-fit items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ADEE68]">
-            <BiraLogo Class="h-9 w-9" InnerColor="#001F3E" />
-            <span class="text-2xl font-extrabold tracking-tighter">BIRa</span>
+        <a href="/" class="relative flex w-fit items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ADEE68]">
+            <BiraLogo Class="h-9 w-auto" DarkSurface="true" ShowWordmark="true" />
         </a>
 
         <div class="relative">
@@ -60,9 +59,8 @@
     @* ============ FORM SIDE ============ *@
     <main class="flex min-h-screen flex-col px-4 py-6 sm:px-10">
         <div class="flex items-center justify-between">
-            <a href="@(Session.IsSignedIn ? "/dashboard" : "/")" class="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F69C5] lg:invisible">
-                <BiraLogo Class="h-8 w-8" />
-                <span class="text-2xl font-extrabold tracking-tighter">BIRa</span>
+            <a href="@(Session.IsSignedIn ? "/dashboard" : "/")" class="flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F69C5] lg:invisible">
+                <BiraLogo Class="h-8 w-auto" ShowWordmark="true" />
             </a>
             <a href="@(Session.IsSignedIn ? "/dashboard" : "/")" class="rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#5B6B7F] transition hover:text-[#001F3E]">@(Session.IsSignedIn ? "← Back to dashboard" : "← Back to home")</a>
         </div>
