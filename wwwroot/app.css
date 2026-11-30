@@ -166,6 +166,11 @@ input.invalid:focus, select.invalid:focus {
     color: #001F3E !important;
 }
 
+[data-theme="dark"] .bg-\[\#ADEE68\] .bg-white,
+[data-theme="dark"] .bg-\[\#ADEE68\] .bg-white\/85 {
+    color: #F1F5F9 !important;
+}
+
 [data-theme="dark"] .text-\[\#5B6B7F\],
 [data-theme="dark"] .text-\[\#334155\],
 [data-theme="dark"] .text-\[\#4A6580\] {
